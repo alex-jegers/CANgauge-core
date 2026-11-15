@@ -25,24 +25,29 @@ static void lcd_lvgl_disp_flush(lv_display_t* display, const lv_area_t* area, ui
 	uint32_t addr = (uint32_t)lv_display_get_buf_active(display)->data;
 	if (is_last == 1) {
 		LTDC->ICR = LTDC_ICR_CRRIF;
-#ifndef SYS_ENABLE_CACHE
-	#error "SYS_ENABLE_CACHE not defined, please include cg_system.h or define SYS_ENABLE_CACHE."
-#endif
-#if SYS_ENABLE_CACHE == 1
-		SCB_CleanDCache();
-#endif
+	#ifndef SYS_ENABLE_CACHE
+		#error "SYS_ENABLE_CACHE not defined, please include cg_system.h or define SYS_ENABLE_CACHE."
+	#endif
+	#if SYS_ENABLE_CACHE == 1
+		SCB_CleanDCache_by_Addr((uint32_t*)addr, LTDC_BUFFER_SIZE);
+	#endif
 		// wait for VSYNC to avoid tearing
 		//while ((LTDC->CDSR & LTDC_CDSR_VSYNCS) == 0){}
-		// swap framebuffers (NOTE: LVGL will swap the buffers in the background, so here we can set the LCD framebuffer to the current LVGL buffer, which has been just completed)
+
+		/* Swap framebuffers (NOTE: LVGL will swap the buffers in the background, so here we can set the LCD framebuffer to the current LVGL buffer, which has been just completed) */
 		LTDC_Layer1->CFBAR = addr;
+
+		/* Vertical blanking reload - waits until the vertical blanking period to reload the registers.
+		 * Can switch this to IMR for massive flush time gains but at the cost of tearing.*/
 		LTDC->SRCR = LTDC_SRCR_VBR;
-		/*Tell LVGL the display flush is done.*/
+
+		/* Wait for register reload flag. */
 		while ((LTDC->ISR & LTDC_ISR_RRIF) == 0)
 		{
 
 		}
 	}
-
+	/*Tell LVGL the display flush is done.*/
 	lv_display_flush_ready(display);
 }
 
