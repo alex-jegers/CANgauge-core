@@ -56,6 +56,9 @@
 
 /* Application specific configuration options. */
 #include "../../config/FreeRTOSConfig.h"
+extern void lv_freertos_task_switch_in(const char * name);
+extern void lv_freertos_task_switch_out(void);
+
 
 #if !defined( configUSE_16_BIT_TICKS ) && !defined( configTICK_TYPE_WIDTH_IN_BITS )
     #error Missing definition:  One of configUSE_16_BIT_TICKS and configTICK_TYPE_WIDTH_IN_BITS must be defined in FreeRTOSConfig.h.  See the Configuration section of the FreeRTOS API documentation for details.
@@ -632,7 +635,11 @@
 
 /* Called after a task has been selected to run.  pxCurrentTCB holds a pointer
  * to the task control block of the selected task. */
-    #define traceTASK_SWITCHED_IN()
+    #ifndef RELEASE
+        #define traceTASK_SWITCHED_IN()    lv_freertos_task_switch_in( pcTaskGetName( NULL ) );
+    #else
+        #define traceTASK_SWITCHED_IN()
+    #endif
 #endif
 
 #ifndef traceSTARTING_SCHEDULER
@@ -663,7 +670,11 @@
 
 /* Called before a task has been selected to run.  pxCurrentTCB holds a pointer
  * to the task control block of the task being switched out. */
-    #define traceTASK_SWITCHED_OUT()
+    #ifndef RELEASE
+        #define traceTASK_SWITCHED_OUT()    lv_freertos_task_switch_out();
+    #else
+        #define traceTASK_SWITCHED_OUT()
+    #endif
 #endif
 
 #ifndef traceTASK_PRIORITY_INHERIT
