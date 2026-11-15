@@ -453,7 +453,13 @@ void lcd_init()
 	LTDC_Layer1->CFBLNR = LTDC_LxCFBLNR_NUM_LINES_Val;
 
 	/*Set color mode.*/
+#if LTDC_BYTES_PER_PIXEL == 2
 	LTDC_Layer1->PFCR = LTDC_LxPFCR_PF_RGB565;
+#elif LTDC_BYTES_PER_PIXEL == 3
+	LTDC_Layer1->PFCR = LTDC_LxPFCR_PF_RGB888;
+#elif LTDC_BYTES_PER_PIXEL == 4
+	LTDC_Layer1->PFCR = LTDC_LxPFCR_PF_ARGB888;
+#endif
 
 	/*Enable layer 1.*/
 	LTDC_Layer1->CR = LTDC_LxCR_LEN;
