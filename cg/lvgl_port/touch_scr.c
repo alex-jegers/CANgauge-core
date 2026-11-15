@@ -138,7 +138,7 @@ static void prv_task_update(touch_info_t* p_touch_data)
 	while (prv_run)
 	{
 		i2c_exit_code_t res = prv_read_data();
-		if (res == I2C_EXIT_CODE_TIMEOUT)
+		if (res != I2C_EXIT_CODE_TC)
 		{
 			i2c_bus_reset(I2C4);
 		}
