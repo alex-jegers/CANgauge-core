@@ -18,6 +18,7 @@ extern "C" {
 
 #include "shift_light_example.h"
 #include "example_basic_can.h"
+#include "example_basic_can2.h"
 
 #endif //EXAMPLES_BUILD_EXAMPLES
 
