@@ -318,6 +318,7 @@ void lv_scale_set_line_needle_value(lv_obj_t * obj, lv_obj_t * needle_line, int3
         actual_needle_length = scale_width / 2 + needle_length;
     }
 
+    /* Removed
     int32_t angle;
     if(value < scale->range_min) {
         angle = 0;
@@ -331,6 +332,37 @@ void lv_scale_set_line_needle_value(lv_obj_t * obj, lv_obj_t * needle_line, int3
 
     const int32_t needle_length_x = (actual_needle_length * lv_trigo_cos(scale->rotation + angle)) >> LV_TRIGO_SHIFT;
     const int32_t needle_length_y = (actual_needle_length * lv_trigo_sin(scale->rotation + angle)) >> LV_TRIGO_SHIFT;
+*/
+
+    /*** My changes added for CANgauge. ***/
+    /* Changed to support scales which grow numerically counter clockwise (i.e. the min is greater than the max). */
+    bool inverse = (scale->range_min > scale->range_max) ? true : false;
+    int32_t angle;
+    if (inverse && (value > scale->range_min))
+    {
+        angle = 0;
+    }
+    else if (inverse && (value < scale->range_max))
+    {
+        angle = scale->angle_range;
+    }
+    else if (!inverse && (value < scale->range_min))
+    {
+        angle = 0;
+    }
+    else if (!inverse && (value > scale->range_max))
+    {
+        angle = scale->angle_range;
+    }
+    else
+    {
+        angle = (int32_t)((int32_t)scale->angle_range * (value - scale->range_min)) / (scale->range_max - scale->range_min);
+    }
+
+    const int32_t needle_length_x = (actual_needle_length * lv_trigo_cos(scale->rotation + angle)) >> LV_TRIGO_SHIFT;
+    const int32_t needle_length_y = (actual_needle_length * lv_trigo_sin(scale->rotation + angle)) >> LV_TRIGO_SHIFT;
+    /*** End my changes for CANgauge. ***/
+
 
     if(lv_line_is_point_array_mutable(needle_line) && lv_line_get_point_count(needle_line) >= 2) {
         needle_line_points = lv_line_get_points_mutable(needle_line);
