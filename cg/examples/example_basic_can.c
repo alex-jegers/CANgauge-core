@@ -49,14 +49,14 @@ void example_basic_can_init(TaskHandle_t task_to_notify)
 	can_set_data(&tx2, tx2_data, 5);
 
 	/* Create a transmit handle. */
-	can_transmit_handle_t* tx_hndl = can_transmit_create_msg();
+	can_transmit_handle_t* tx_hndl = can_transmit_create_msg(FDCAN1);
 	assert( tx_hndl != NULL );
 	can_transmit_set_msg_data(tx_hndl, &tx);		//Set the data to be transmitted.
 	can_transmit_set_period(tx_hndl, 100);			//Attempt to send it every 100ms.
 	can_transmit_set_active(tx_hndl);				//Activate it.
 
 	/* Create a transmit handle. */
-	can_transmit_handle_t* tx2_hndl = can_transmit_create_msg();
+	can_transmit_handle_t* tx2_hndl = can_transmit_create_msg(FDCAN1);
 	assert( tx2_hndl != NULL );
 	can_transmit_set_msg_data(tx2_hndl, &tx2);		//Set the data to be transmitted.
 	can_transmit_set_period(tx2_hndl, 500);			//Attempt to send it every 500ms.

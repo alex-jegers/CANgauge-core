@@ -1,11 +1,12 @@
 /**
- * @file template.h
- * @brief 
- * @date yyyy-mm-dd
+ * @file example_basic_can2.h
+ * @brief Demonstrating how to use the can_transmitter.h functions and low level CAN functions to send
+ * and receive data on CAN.
+ * @date 2026-11-19
  * 
  */
-#ifndef _TEMPLATE_H_
-#define _TEMPLATE_H_
+#ifndef _EXAMPLE_BASIC_CAN2_
+#define _EXAMPLE_BASIC_CAN2_
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,11 +26,11 @@ extern "C" {
 /**
  * @brief
  */
-void example_basic2_can_init(TaskHandle_t task_to_notify);
-void example_basic2_can_run();
+void example_basic_can2_init(TaskHandle_t task_to_notify);
+void example_basic_can2_run();
 
 #ifdef __cplusplus
 } /*extern "C"*/
 #endif
 
-#endif  //_TEMPLATE_H_
+#endif  //_EXAMPLE_BASIC_CAN2_
