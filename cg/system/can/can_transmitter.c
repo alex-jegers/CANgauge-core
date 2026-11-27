@@ -5,22 +5,42 @@
 #include "event_groups.h"
 #include "semphr.h"
 
+#include <string.h>
 
 /**********		DEFINES		**********/
-#define EVENT_BITS_TASK_STOPPED     0x1 << 0
-#define CAN_TX_NUM_HIGH_PRI_MSGS	3
-#define CAN_TX_NUM_MSGS				(CAN1_TX_BUFFER_ELEMENTS - CAN_TX_NUM_HIGH_PRI_MSGS)
-
+/**
+ * @brief The normal buffers and the array initialization size is all determined automatically from what is input
+ * to the number of high priority messages.
+ */
+#define CAN1_TX_NUM_REG_MSGS				(CAN1_TX_BUFFER_ELEMENTS - CAN1_TX_NUM_HIGH_PRI_MSGS)
+#define CAN2_TX_NUM_REG_MSGS				(CAN2_TX_BUFFER_ELEMENTS - CAN2_TX_NUM_HIGH_PRI_MSGS)
+#define CAN_TX_TOT_MSGS                 CAN1_TX_BUFFER_ELEMENTS
+/**
+ * @brief This defines the constants for the array size based on which CAN instance has more buffers.
+ */
 /**********		EXTERNAL VARIABLE DEFINITIONS		**********/
 
 /**********		STATIC VARIABLES		**********/
-static TaskHandle_t prv_task_handle = NULL;
-static EventGroupHandle_t prv_event_group = NULL;
-static bool prv_task_run = false;
+struct prv_can_tx_ctrl_struct
+{
+    FDCAN_GlobalTypeDef* canbus;
+    can_transmit_handle_t handles[CAN_TX_TOT_MSGS];
+    uint8_t num_high_pri_msgs;
+    uint32_t time_between_msgs;
+    TaskHandle_t task_handle;
+};
 
-static can_transmit_handle_t prv_handles[32 - CAN_TX_NUM_HIGH_PRI_MSGS];
-static can_transmit_handle_t prv_high_pri_handles[CAN_TX_NUM_HIGH_PRI_MSGS];
-static uint32_t prv_min_time_between_msg_ms = 0;
+static prv_can_tx_ctrl_t prv_can1 =
+{
+    .canbus = FDCAN1,
+    .num_high_pri_msgs = CAN1_TX_NUM_HIGH_PRI_MSGS,
+};
+
+static prv_can_tx_ctrl_t prv_can2 =
+{
+    .canbus = FDCAN2,
+    .num_high_pri_msgs = CAN2_TX_NUM_HIGH_PRI_MSGS,
+};
 
 /**
  * @brief Protects the create msg functions in case two tasks try to
@@ -29,27 +49,44 @@ static uint32_t prv_min_time_between_msg_ms = 0;
 static SemaphoreHandle_t prv_create_msg_mutex = NULL;
 
 /**********		STATIC FUNCTION DECLRATIONS		**********/
-static void prv_task_can_transmit(void* canbus);
+static void prv_task_can_transmit(void* context);
 static void prv_delete_handle(can_transmit_handle_t* hndl);
+static void prv_set_handle_pending(can_transmit_handle_t* hndl);		//Sets pending equal to true.
+static void prv_set_handle_not_pending(can_transmit_handle_t* hndl);	//Sets pending equal to false.
+static void prv_can_tx_bto_int_handler(prv_can_tx_ctrl_t* can_tx_ctrl);		//Called when the CAN TX BTO interrupt is triggered.
+static void prv_can1_tx_bto_int_handler();		//Called when the CAN TX BTO interrupt is triggered.
+static void prv_can2_tx_bto_int_handler();		//Called when the CAN TX BTO interrupt is triggered.
+static can_transmit_handle_t* prv_get_high_pri_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index);
+static can_transmit_handle_t* prv_get_reg_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index);    
 
 /**********		STATIC FUNCTION DEFINITIONS		**********/
-static void prv_task_can_transmit(void* canbus)
+static void prv_task_can_transmit(void* context)
 {
+    prv_can_tx_ctrl_t* this_context = (prv_can_tx_ctrl_t*)context;
+
+    FDCAN_GlobalTypeDef* canbus = this_context->canbus;
+    uint32_t min_time_between_ms = this_context->time_between_msgs;
+    uint8_t num_high_pri_handles = this_context->num_high_pri_msgs;
+    uint8_t num_reg_handles = CAN_TX_TOT_MSGS - num_high_pri_handles;
+    
+
     static uint32_t current_time_ms = 0;
     static uint32_t time_till_next = pdMS_TO_TICKS(500);
 
-    while (prv_task_run)
+    while (1)
     {
         current_time_ms = xTaskGetTickCount();
 
         /* First check the high priority handles and see if any of them need to be transmitted. */
-        for (uint8_t x = 0; x < CAN_TX_NUM_HIGH_PRI_MSGS; x++)
+        for (uint8_t x = 0; x < num_high_pri_handles; x++)
         {
-        	if (prv_high_pri_handles[x].active == true)
+            can_transmit_handle_t* this_high_pri_handle = prv_get_high_pri_handle(this_context, x);
+        	if (this_high_pri_handle->active == true)
         	{
-        		can_tx(canbus, 32 - CAN_TX_NUM_HIGH_PRI_MSGS + x);
-        		xTaskDelayUntil(&current_time_ms, pdMS_TO_TICKS(prv_min_time_between_msg_ms));
-        		prv_delete_handle(&prv_high_pri_handles[x]);
+        		prv_set_handle_pending(this_high_pri_handle);
+        		can_tx(canbus, CAN_TX_TOT_MSGS - num_high_pri_handles + x);
+        		xTaskDelayUntil(&current_time_ms, pdMS_TO_TICKS(min_time_between_ms));
+        		can_transmit_set_inactive(this_high_pri_handle);
         		current_time_ms = xTaskGetTickCount();
         	}
         }
@@ -58,42 +95,45 @@ static void prv_task_can_transmit(void* canbus)
         uint8_t i = restart_position;
         do
         {
-            /* If the the handle isn't point to a buffer go to the next one. */
-            if (prv_handles[i].buf == NULL)
+            can_transmit_handle_t* this_handle = prv_get_reg_handle(this_context, i);
+            /* If the the handle doesnt point to a buffer go to the next one. */
+            if (this_handle->buf == NULL)
             {
                 continue;
             }
             /* If it's not active go to the next one. */
-            if (prv_handles[i].active == false)
+            if (this_handle->active == false)
             {
                 continue;
             }
 
             /* If the period is one shot, send it then delete it. Delay for the min time between messages. */
-            if (prv_handles[i].period_ms == CAN_TRANSMIT_PERIOD_ONE_SHOT)
+            if (this_handle->period_ms == CAN_TRANSMIT_PERIOD_ONE_SHOT)
             {
+            	prv_set_handle_pending(this_handle);
                 can_tx(canbus, i);
-                prv_delete_handle(&prv_handles[i]);
-                time_till_next = prv_min_time_between_msg_ms;
+                can_transmit_set_inactive(this_handle);
+                time_till_next = min_time_between_ms;
                 restart_position = i;
                 break;
             }
 
-            uint32_t time_since_last = current_time_ms - prv_handles[i].last_time_sent;
+            uint32_t time_since_last = current_time_ms - this_handle->last_time_sent;
             /* If the time since the last TX is greater than the period... */
-            if (time_since_last >= prv_handles[i].period_ms)
+            if (time_since_last >= this_handle->period_ms)
             {
                 /* Transmit the message. */
+            	prv_set_handle_pending(this_handle);
                 can_tx(canbus, i);
 
                 /* Reset the last time sent. */
-                prv_handles[i].last_time_sent = current_time_ms;
+                this_handle->last_time_sent = current_time_ms;
                 
-                time_till_next = prv_min_time_between_msg_ms;
+                time_till_next = min_time_between_ms;
                 restart_position = i + 1;
 
                 /* Make sure were not trying to restart at a value higher than possible. */
-                if (restart_position > CAN_TX_NUM_MSGS)
+                if (restart_position > num_reg_handles)
                 {
                 	restart_position = 0;
                 }
@@ -103,53 +143,134 @@ static void prv_task_can_transmit(void* canbus)
             {
                 /* If the buffer isn't due to be sent... */
                 /* Calculate how much time is left till it is ready to be sent. */
-                uint32_t next = prv_handles[i].period_ms - time_since_last;
+                uint32_t next = this_handle->period_ms - time_since_last;
                 /* Check if this is less than the current amount of time to wait. */
                 if (next <= time_till_next)
                 {
                     time_till_next = next;
                 }   
             }
-        } while ((i = ((i + 1) % CAN_TX_NUM_MSGS)) != restart_position);
+        } while ((i = ((i + 1) % num_reg_handles)) != restart_position);
 
-        if (can_get_last_error_code(FDCAN1) == CAN_ERROR_CODE_ACK_ERROR)
+        if (can_get_last_error_code(canbus) == CAN_ERROR_CODE_ACK_ERROR)
         {
-            prv_task_run = false;
+
         }
-        vTaskDelayUntil(&current_time_ms, time_till_next);
-        time_till_next = prv_min_time_between_msg_ms;//pdMS_TO_TICKS(500);
+
+        time_till_next = time_till_next - (xTaskGetTickCount() - current_time_ms);
+        ulTaskNotifyTake(pdFALSE, time_till_next);
+        //vTaskDelayUntil(&current_time_ms, time_till_next);
+        time_till_next = 0xFFFF;//pdMS_TO_TICKS(500);
     }
     /*** END OF TASK. ***/
-
-    can_stop(FDCAN1);
-    can_deinit(FDCAN1);
-    prv_task_handle = NULL;
-    xEventGroupSetBits(prv_event_group, EVENT_BITS_TASK_STOPPED);
     vTaskDelete(NULL);
 }
 
 static void prv_delete_handle(can_transmit_handle_t* hndl)
 {
-    hndl->buf = NULL;
-    hndl->active = false;
-    hndl->last_time_sent = 0;
-    hndl->period_ms = 0;
+    if ((hndl == NULL) || (hndl->buf == NULL))
+    {
+    	return;
+    }
+    memset(hndl, 0, sizeof(can_transmit_handle_t));
+}
+
+static void prv_set_handle_pending(can_transmit_handle_t* hndl)
+{
+	hndl->pending = true;
+}
+
+static void prv_set_handle_not_pending(can_transmit_handle_t* hndl)
+{
+	hndl->pending = false;
+}
+
+static void prv_can_tx_bto_int_handler(prv_can_tx_ctrl_t* can_tx_ctrl)
+{
+	/* Find the handles that are marked pending, check if their BTO bit is set,
+	 * if it is, call the callback if it's not NULL, then mark the handle not pending.
+	 */
+	FDCAN_GlobalTypeDef* can = can_tx_ctrl->canbus;
+	can_transmit_handle_t* handles = can_tx_ctrl->handles;
+	uint32_t bto_msk = can_get_tx_bto_reg(can);
+	for (uint8_t i = 0; i < CAN_TX_TOT_MSGS; i++)
+	{
+		if (handles[i].pending == false)
+		{
+			continue;
+		}
+		if (handles[i].tx_bto_cb == NULL)
+		{
+			continue;
+		}
+		//Pending is true, it has a callback.
+		uint32_t buf_index = can_get_tx_buffer_index(can, handles[i].buf);
+		uint32_t buf_msk = 1 << buf_index;
+		if (bto_msk & buf_msk)
+		{
+			handles[i].tx_bto_cb(xTaskGetTickCountFromISR());
+			prv_set_handle_not_pending(&handles[i]);
+		}
+	}
+}
+
+static void prv_can1_tx_bto_int_handler()
+{
+	prv_can_tx_bto_int_handler(&prv_can1);
+}
+
+static void prv_can2_tx_bto_int_handler()
+{
+	prv_can_tx_bto_int_handler(&prv_can2);
+}
+
+
+static can_transmit_handle_t* prv_get_high_pri_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index)
+{
+	if (index > can_tx_ctrl->num_high_pri_msgs) { return NULL; }
+	return &can_tx_ctrl->handles[CAN_TX_TOT_MSGS - can_tx_ctrl->num_high_pri_msgs + index];
+}
+static can_transmit_handle_t* prv_get_reg_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index)
+{
+	uint8_t num_reg_handles = CAN_TX_TOT_MSGS - can_tx_ctrl->num_high_pri_msgs;
+	if (index > num_reg_handles) { return NULL; }
+	return &can_tx_ctrl->handles[index];
 }
 
 /**********		GLOBAL FUNCTION DEFINITIONS		**********/
 bool can_transmit_run(FDCAN_GlobalTypeDef* can, uint32_t min_time_between_msg_ms)
 {
-	/* Check if the task already exists and do nothing if it does. */
-	if (prv_task_handle != NULL)
-	{
-		return pdTRUE;
-	}
-    prv_min_time_between_msg_ms = min_time_between_msg_ms;
-    assert( (prv_create_msg_mutex = xSemaphoreCreateMutex()) != NULL );
-    prv_event_group = xEventGroupCreate();
-    xEventGroupClearBits(prv_event_group, EVENT_BITS_TASK_STOPPED);
-    prv_task_run = true;
-    BaseType_t val = xTaskCreate(prv_task_can_transmit, "CAN_TRANSMIT", 900 / 4, can, 3, &prv_task_handle);
+    if (prv_create_msg_mutex == NULL)
+    {
+    	prv_create_msg_mutex = xSemaphoreCreateMutex();
+    }
+    if (prv_create_msg_mutex == NULL)
+    {
+        return false;
+    }
+
+    BaseType_t val;
+    if (can == FDCAN1)
+    {
+    	if (prv_can1.task_handle != NULL)
+    	{
+    		return true;
+    	}
+    	prv_can1.time_between_msgs = min_time_between_msg_ms;
+    	TaskHandle_t* task_handle = &prv_can1.task_handle;
+        val = xTaskCreate(prv_task_can_transmit, "CAN_TX_1", 900 / 4, &prv_can1, 3, task_handle);
+    }
+    else if (can == FDCAN2)
+    {
+    	if (prv_can2.task_handle != NULL)
+    	{
+    		return true;
+    	}
+    	prv_can2.time_between_msgs = min_time_between_msg_ms;
+    	TaskHandle_t* task_handle = &prv_can2.task_handle;
+        val = xTaskCreate(prv_task_can_transmit, "CAN_TX_2", 900 / 4, &prv_can2, 3, task_handle);
+    }
+
     if (val == pdPASS)
     {
     	return true;
@@ -160,79 +281,130 @@ bool can_transmit_run(FDCAN_GlobalTypeDef* can, uint32_t min_time_between_msg_ms
     }
 }
 
-bool can_transmit_stop(uint32_t block_time_ms)
+bool can_transmit_delete_task(FDCAN_GlobalTypeDef* can)
 {
-    prv_task_run = false;
-
-    /* If the event group is NULL, the task was never even created in the first place. */
-    if (prv_event_group == NULL)
+	prv_can_tx_ctrl_t* can_tx_ctrl;
+    if (can == FDCAN1)
     {
-    	return pdTRUE;
+    	can_tx_ctrl = &prv_can1;
     }
 
-    uint32_t rtn = xEventGroupWaitBits(prv_event_group, EVENT_BITS_TASK_STOPPED,    //Bits to wait for.
-                                        pdFALSE,        //Dont clear the bits on exit.
-                                        pdTRUE,         //wait for all the bits (it's only 1)
-                                        block_time_ms); //Block time.
-
-    if ((rtn & EVENT_BITS_TASK_STOPPED) != 0)
+    else if (can == FDCAN2)
     {
-        return pdTRUE;
+    	can_tx_ctrl = &prv_can2;
     }
     else
     {
-        return pdFALSE;
+    	return false;
     }
+
+    if (can_tx_ctrl->task_handle == NULL)
+    {
+        return false;
+    }
+    vTaskDelete(can_tx_ctrl->task_handle);
+    can_tx_ctrl->task_handle = NULL;
+
+    /* Delete the handles. */
+    for (uint8_t i = 0; i < CAN_TX_TOT_MSGS; i++)
+    {
+    	can_transmit_delete_handle(&can_tx_ctrl->handles[i]);
+    }
+    return true;
 }
 
 TaskHandle_t* can_transmit_get_task_handle()
 {
-    return &prv_task_handle;
+
 }
 
-can_transmit_handle_t* can_transmit_create_msg()
+can_transmit_handle_t* can_transmit_create_msg(FDCAN_GlobalTypeDef* canbus)
 {
     if (prv_create_msg_mutex == NULL) { return NULL; }
     if (xSemaphoreTake(prv_create_msg_mutex, pdMS_TO_TICKS(500)) == pdTRUE)
     {
-        for (uint32_t i = 0; i < CAN_TX_NUM_MSGS; i++)
-        {
-            if (prv_handles[i].buf == NULL)
-            {
-                prv_handles[i].buf = can_get_tx_buffer(FDCAN1, i);
-                xSemaphoreGive(prv_create_msg_mutex);
-                return &prv_handles[i];
-            }
-        }
+    	can_transmit_handle_t* handles;
+    	uint8_t num_reg_handles;
+        prv_can_tx_ctrl_t* this_instance = NULL;
+        /* Get the handles array and number of handles based on the CAN instance. */
+    	if (canbus == FDCAN1)
+    	{
+    	    handles = prv_can1.handles;
+    	    num_reg_handles = CAN1_TX_NUM_REG_MSGS;
+            this_instance = &prv_can1;
+    	}
+        else if (canbus == FDCAN2)
+    	{
+    	    handles = prv_can2.handles;
+    	    num_reg_handles = CAN2_TX_NUM_REG_MSGS;
+            this_instance = &prv_can2;
+    	}
+        else { return NULL; }
+
+        /* Check if there is a handle in the array that is NULL, that means it's not being used
+            and we can take it.
+        */
+    	for (uint32_t i = 0; i < num_reg_handles; i++)
+    	{
+    		if (handles[i].buf == NULL)
+    		{
+    			handles[i].buf = can_get_tx_buffer(canbus, i);
+                handles[i].period_ms = 0;
+                handles[i].last_time_sent = 0;
+                handles[i].instance = this_instance;
+    			xSemaphoreGive(prv_create_msg_mutex);
+    			return &handles[i];
+    		}
+    	}
         xSemaphoreGive(prv_create_msg_mutex);
     }
 
     return NULL;
 }
 
-can_transmit_handle_t* can_transmit_create_high_priority_msg()
+can_transmit_handle_t* can_transmit_create_high_priority_msg(FDCAN_GlobalTypeDef* canbus)
 {
     if (prv_create_msg_mutex == NULL) { return NULL; }
     if (xSemaphoreTake(prv_create_msg_mutex, pdMS_TO_TICKS(500)) == pdTRUE)
     {
-        for (uint32_t i = 0; i < CAN_TX_NUM_HIGH_PRI_MSGS; i++)
-        {
-            if (prv_high_pri_handles[i].buf == NULL)
-            {
-            	prv_high_pri_handles[i].buf = can_get_tx_buffer(FDCAN1, 32 - CAN_TX_NUM_HIGH_PRI_MSGS + i);
-            	prv_high_pri_handles[i].period_ms = CAN_TRANSMIT_PERIOD_ONE_SHOT;
+    	uint8_t num_high_pri_handles;
+        prv_can_tx_ctrl_t* this_instance;
+
+        /* Get the handles array and number of handles based on the CAN instance. */
+    	if (canbus == FDCAN1)
+    	{
+    		num_high_pri_handles = prv_can1.num_high_pri_msgs;
+            this_instance = &prv_can1;
+    	}
+        else if (canbus == FDCAN2)
+    	{
+        	num_high_pri_handles = prv_can2.num_high_pri_msgs;
+            this_instance = &prv_can2;
+    	}
+        else { return NULL; }
+
+        /* Check if there is a handle in the array that is NULL, that means it's not being used
+            and we can take it.
+        */
+    	for (uint32_t i = 0; i < num_high_pri_handles; i++)
+    	{
+    		can_transmit_handle_t* this_hndl = prv_get_high_pri_handle(this_instance, i);
+    		if (this_hndl->buf == NULL)
+    		{
+    			this_hndl->buf = can_get_tx_buffer(canbus, CAN_TX_TOT_MSGS - num_high_pri_handles + i);
+    			this_hndl->instance = this_instance;
                 xSemaphoreGive(prv_create_msg_mutex);
-                return &prv_high_pri_handles[i];
-            }
-        }
-     xSemaphoreGive(prv_create_msg_mutex);
+    			return this_hndl;
+    		}
+    	}
+        xSemaphoreGive(prv_create_msg_mutex);
     }
     return NULL;
 }
 
 bool can_transmit_set_period(can_transmit_handle_t* hndl, uint32_t period_ms)
 {
-    if (hndl->buf == NULL)
+    if ((hndl == NULL) || (hndl->buf == NULL))
     {
         return false;
     }
@@ -242,7 +414,7 @@ bool can_transmit_set_period(can_transmit_handle_t* hndl, uint32_t period_ms)
 
 bool can_transmit_set_msg_data(can_transmit_handle_t* hndl, can_tx_buffer_entry_t* buf)
 {
-    if (hndl->buf == NULL)
+    if ((hndl == NULL) || (hndl->buf == NULL))
     {
         return false;
     }
@@ -250,28 +422,23 @@ bool can_transmit_set_msg_data(can_transmit_handle_t* hndl, can_tx_buffer_entry_
     /* Copy it to message RAM. */
     *hndl->buf = *buf;
 
-    /* Shift the ID over 18 bits if it's a std length ID. */
-    if (hndl->buf->T0.bit.XTD == CAN_ID_STD)
-    {
-        hndl->buf->T0.bit.ID = hndl->buf->T0.bit.ID;
-    }
-
     return true;
 }
 
 bool can_transmit_set_active(can_transmit_handle_t* hndl)
 {
-    if (hndl->buf == NULL)
+    if ((hndl == NULL) || (hndl->buf == NULL))
     {
         return false;
     }
     hndl->active = true;
+    xTaskNotifyGive(hndl->instance->task_handle);
     return true;
 }
 
 bool can_transmit_set_inactive(can_transmit_handle_t* hndl)
 {
-    if (hndl->buf == NULL)
+    if ((hndl == NULL) || (hndl->buf == NULL))
     {
         return false;
     }
@@ -282,5 +449,23 @@ bool can_transmit_set_inactive(can_transmit_handle_t* hndl)
 void can_transmit_delete_handle(can_transmit_handle_t* hndl)
 {
     prv_delete_handle(hndl);
+}
+
+void can_transmit_enable_tx_occurred_interrupts(FDCAN_GlobalTypeDef* can)
+{
+	can_enable_tx_bto_interrupt(can);
+	if (can == FDCAN1)
+	{
+		can_set_tx_bto_cb(can, prv_can1_tx_bto_int_handler);
+	}
+	if (can == FDCAN2)
+	{
+		can_set_tx_bto_cb(can, prv_can2_tx_bto_int_handler);
+	}
+}
+
+void can_transmit_set_tx_occurred_cb(can_transmit_handle_t* hndl, void (*func)(uint32_t))
+{
+	hndl->tx_bto_cb = func;
 }
 
