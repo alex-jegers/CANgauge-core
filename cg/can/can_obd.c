@@ -7,7 +7,7 @@
 #include <stdio.h>				//For sprintf.
 #include <string.h>				//For memcpy.
 #include <stdbool.h>
-#include <system/can/can_obd.h>
+#include "can_obd.h"
 
 /**********		DEFINES		**********/
 #define EVENT_BITS_TASK_STOPPED			0x1 << 0

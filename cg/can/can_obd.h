@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 /**********     INCLUDES        **********/
-#include <system/can/can_obd_def.h>
+#include "can_obd_def.h"
 #include "stdbool.h"
 #include "stdint.h"
 /**********     DEFINES      **********/

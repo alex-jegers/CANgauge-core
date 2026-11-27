@@ -62,8 +62,8 @@ extern "C" {
 /**
  * For control of the CAN bus.
  */
-#include "system/can/can_transmitter.h"
-#include <system/can/can_obd.h>
+#include "can/can_transmitter.h"
+#include "can/can_obd.h"
 
 /**
  * Hardware level drivers. Should depend on nothing except the STM32H7 and
