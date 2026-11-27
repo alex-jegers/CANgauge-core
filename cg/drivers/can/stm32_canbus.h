@@ -89,6 +89,11 @@ int8_t can_add_tx_buffer(FDCAN_GlobalTypeDef* canbus, can_tx_buffer_entry_t* new
 can_tx_buffer_entry_t* can_get_tx_buffer(FDCAN_GlobalTypeDef* canbus, uint8_t index);
 
 /**
+ * @brief Returns the index of a buffer when passed the TX buffer entry.
+ */
+uint32_t can_get_tx_buffer_index(FDCAN_GlobalTypeDef* canbus, can_tx_buffer_entry_t* buf);
+
+/**
  * @brief Sets the TXBAR bit requesting a message be sent.
  */
 void can_tx(FDCAN_GlobalTypeDef* canbus, uint8_t index);
@@ -173,13 +178,21 @@ void can_set_std_id_filter(FDCAN_GlobalTypeDef* canbus, uint8_t index, can_std_i
  */
 void can_set_ext_id_filter(FDCAN_GlobalTypeDef* canbus, uint8_t index, can_ext_id_filter_t* filter);
 
+/**
+ * @returns The TX buffer transmission occurred register. The set bits correspond with which buffer the transmissions
+ * occurred on, i.e. if the 5th bit is set a transmission occurred at some point from the 5th TX buffer.
+ */
+uint32_t can_get_tx_bto_reg(FDCAN_GlobalTypeDef* canbus);
+
 
 void can_assign_rx_rf0n_cb(FDCAN_GlobalTypeDef* canbus, void (*func)());		//Assign a callback for a new message in FIFO 0 interrupt.
 void can_assign_rx_rf1n_cb(FDCAN_GlobalTypeDef* canbus, void (*func)());		//Assign a callback for a new message in FIFO 1 interrupt.
 void can_assign_rx_rf0f_cb(FDCAN_GlobalTypeDef* canbus, void (*func)());		//RX FIFO0 full interrupt.
+void can_set_tx_bto_cb(FDCAN_GlobalTypeDef* canbus, void(*func)());				//Sets the function callback for the TX buffer transmission complete interrupt.
 
 void can_enable_rx_rf0n_interrupt(FDCAN_GlobalTypeDef* canbus);     //Enable new message in FIFO 0 interrupt.
 void can_enable_rx_rf1n_interrupt(FDCAN_GlobalTypeDef* canbus);     //Enable new message in FIFO 1 interrupt.
+void can_enable_tx_bto_interrupt(FDCAN_GlobalTypeDef* canbus);		//Enable TX buffer transmission occurred interrupt.
 
 
 

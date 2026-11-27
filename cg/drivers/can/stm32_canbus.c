@@ -25,12 +25,15 @@ static can_tx_buffer_entry_t (*can2_tx_buffer)[CAN2_TX_BUFFER_ELEMENTS] = (can_t
 static can_std_id_filter_t (*can2_std_id_filter)[CAN2_STD_ID_FILTER_ELEMENTS] = (can_std_id_filter_t(*)[CAN2_STD_ID_FILTER_ELEMENTS])CAN2_STD_ID_FILTER_ADDR;
 static can_ext_id_filter_t (*can2_ext_id_filter)[CAN2_EXT_ID_FILTER_ELEMENTS] = (can_ext_id_filter_t(*)[CAN2_EXT_ID_FILTER_ELEMENTS])CAN2_EXT_ID_FILTER_ADDR;
 
+/* Interrupt handler function callbacks. */
 static void (*can1_rx_rf0n_ir_cb)();
 static void (*can2_rx_rf0n_ir_cb)();
 static void (*can1_rx_rf1n_ir_cb)();
 static void (*can2_rx_rf1n_ir_cb)();
 static void (*can1_rx_rf0f_ir_cb)();
 static void (*can2_rx_rf0f_ir_cb)();
+static void (*can1_tx_bto_ir_cb)();
+static void (*can2_tx_bto_ir_cb)();
 
 /***********	STATIC FUNCTION DECLARATIONS	************/
 /* Enables the bus clock and sets the kernel clock. */
@@ -469,7 +472,25 @@ void can_enable_rx_rf1n_interrupt(FDCAN_GlobalTypeDef* canbus)
 		canbus->IE |= 1 << FDCAN_IE_RF1NE_Pos;		//New message received in FIFO 0 enable interrupt.
 		canbus->ILE |= 1 << FDCAN_ILE_EINT0_Pos;	//Enable interrupt line.
 		NVIC_EnableIRQ(FDCAN2_IT0_IRQn);			//Enable CAN2 IRQ.
-		NVIC_SetPriority(FDCAN2_IT0_IRQn, 1);
+		NVIC_SetPriority(FDCAN2_IT0_IRQn, 0xf);
+	}
+}
+
+void can_enable_tx_bto_interrupt(FDCAN_GlobalTypeDef* canbus)
+{
+	canbus->IE |= 1 << FDCAN_IE_TCE_Pos;		//Transmission complete enable interrupt.
+	canbus->ILE |= 1 << FDCAN_ILE_EINT0_Pos;	//Enable interrupt line.
+	canbus->TXBTIE = 0xFFFFFFFF;				//Enable the buffer transmission interrupt for all the bits.
+
+	if (canbus == FDCAN1)
+	{
+		NVIC_EnableIRQ(FDCAN1_IT0_IRQn);			//Enable CAN1 IRQ.
+		NVIC_SetPriority(FDCAN1_IT0_IRQn, 0xf);
+	}
+	if (canbus == FDCAN2)
+	{
+		NVIC_EnableIRQ(FDCAN2_IT0_IRQn);			//Enable CAN2 IRQ.
+		NVIC_SetPriority(FDCAN2_IT0_IRQn, 0xf);
 	}
 }
 
@@ -482,6 +503,18 @@ void can_assign_rx_rf0f_cb(FDCAN_GlobalTypeDef* canbus, void (*func)())
 	if (canbus == FDCAN2)
 	{
 		can2_rx_rf0f_ir_cb = func;
+	}
+}
+
+void can_set_tx_bto_cb(FDCAN_GlobalTypeDef* canbus, void(*func)())
+{
+	if (canbus == FDCAN1)
+	{
+		can1_tx_bto_ir_cb = func;
+	}
+	if (canbus == FDCAN2)
+	{
+		can2_tx_bto_ir_cb = func;
 	}
 }
 
@@ -508,6 +541,23 @@ can_tx_buffer_entry_t* can_get_tx_buffer(FDCAN_GlobalTypeDef* canbus, uint8_t in
 	return dest_addr;
 }
 
+uint32_t can_get_tx_buffer_index(FDCAN_GlobalTypeDef* canbus, can_tx_buffer_entry_t* buf)
+{
+	can_tx_buffer_entry_t* dest_addr = buf;
+	uint32_t index = 0;
+	if (canbus == FDCAN1)
+	{
+		index = (  (uint32_t)dest_addr - (uint32_t)CAN1_TX_BUFFER_ADDR  ) / sizeof(can_tx_buffer_entry_t);
+	}
+
+	if (canbus == FDCAN2)
+	{
+		index = ((uint32_t)dest_addr - (uint32_t)CAN1_TX_BUFFER_ADDR) / sizeof(can_tx_buffer_entry_t);
+	}
+
+	return index;
+}
+
 
 void can_tx(FDCAN_GlobalTypeDef* canbus, uint8_t index)
 {
@@ -526,6 +576,11 @@ void can_set_std_id_filter(FDCAN_GlobalTypeDef* canbus, uint8_t index, can_std_i
 void can_set_ext_id_filter(FDCAN_GlobalTypeDef* canbus, uint8_t index, can_ext_id_filter_t* filter)
 {
 	*can_get_ext_id_filter_addr(canbus, index) = *filter;
+}
+
+uint32_t can_get_tx_bto_reg(FDCAN_GlobalTypeDef* canbus)
+{
+	return canbus->TXBTO;
 }
 
 bool can_check_for_rx_fifo0(FDCAN_GlobalTypeDef* canbus)
@@ -692,6 +747,14 @@ void FDCAN1_IT0_IRQHandler()
 		if (can1_rx_rf0f_ir_cb)
 		{
 			can1_rx_rf0f_ir_cb();
+		}
+	}
+
+	if (ir & FDCAN_IR_TC)		//Transfer complete.
+	{
+		if (can1_tx_bto_ir_cb)
+		{
+			can1_tx_bto_ir_cb();
 		}
 	}
 }
