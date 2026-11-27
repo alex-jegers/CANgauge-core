@@ -254,7 +254,7 @@ static pci_flow_ctrl_t prv_process_can_data(can_rx_buffer_entry_t* buf)
 					prv_current_data[prv_flow_ctrl_ptr][2] = raw_data_buffer[2];
 					prv_current_data[prv_flow_ctrl_ptr][3] = raw_data_buffer[3];
 				}
-				can_transmit_handle_t* tx_hndl = can_transmit_create_high_priority_msg();
+				can_transmit_handle_t* tx_hndl = can_transmit_create_high_priority_msg(FDCAN1);
 				if (tx_hndl == NULL) { return frame_type; }	//TODO: Handle this better, this would indicate an error.
 				can_transmit_set_msg_data(tx_hndl, &fc_continue_sending_frame);
 				can_transmit_set_active(tx_hndl);
@@ -307,7 +307,7 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 	for (uint8_t i = 0; i < 0xA1; i += 0x20)
 	{
 		tx_buf.data[2] = i;
-		can_transmit_handle_t* avail_pids = can_transmit_create_msg();
+		can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
 		can_transmit_set_msg_data(avail_pids, &tx_buf);
 		can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
 		can_transmit_set_active(avail_pids);
@@ -333,7 +333,7 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 	for (uint8_t i = 0; i < 0x61; i += 0x20)
 	{
 		tx_buf.data[2] = i;
-		can_transmit_handle_t* avail_pids = can_transmit_create_msg();
+		can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
 		can_transmit_set_msg_data(avail_pids, &tx_buf);
 		can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
 		can_transmit_set_active(avail_pids);
@@ -368,7 +368,7 @@ static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 
 	/* Send a request for PID 0x00. */
 	tx_buf.data[2] = 0x00;
-	can_transmit_handle_t* avail_pids = can_transmit_create_msg();
+	can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
 	can_transmit_set_msg_data(avail_pids, &tx_buf);
 	can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
 	can_transmit_set_active(avail_pids);
@@ -401,7 +401,7 @@ static void prv_get_extra_pids(uint8_t pid)
 	prv_accept_consecutive_frames = false;		//This is probably going to cause a multi frame message but we only want the first.
 
 	tx_buf.data[2] = pid;
-	can_transmit_handle_t* x = can_transmit_create_msg();
+	can_transmit_handle_t* x = can_transmit_create_msg(FDCAN1);
 	assert( x != NULL );
 	can_transmit_set_msg_data(x, &tx_buf);
 	can_transmit_set_period(x, CAN_TRANSMIT_PERIOD_ONE_SHOT);
@@ -504,7 +504,7 @@ static void prv_get_vin()
 		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
 	};
 
-	can_transmit_handle_t* x = can_transmit_create_msg();
+	can_transmit_handle_t* x = can_transmit_create_msg(FDCAN1);
 	can_transmit_set_msg_data(x, &tx_buf);
 	can_transmit_set_period(x, CAN_TRANSMIT_PERIOD_ONE_SHOT);
 	can_transmit_set_active(x);
@@ -628,10 +628,10 @@ bool can_obd_set_current_data_query(uint8_t pid1, uint8_t pid2, uint8_t pid3, ui
 	/* Create a CAN TX message if it hasnt been created already. */
 	if (prv_current_data_query[0] == NULL)
 	{
-		prv_current_data_query[0] = can_transmit_create_msg();
-		prv_current_data_query[1] = can_transmit_create_msg();
-		prv_current_data_query[2] = can_transmit_create_msg();
-		prv_current_data_query[3] = can_transmit_create_msg();
+		prv_current_data_query[0] = can_transmit_create_msg(FDCAN1);
+		prv_current_data_query[1] = can_transmit_create_msg(FDCAN1);
+		prv_current_data_query[2] = can_transmit_create_msg(FDCAN1);
+		prv_current_data_query[3] = can_transmit_create_msg(FDCAN1);
 	}
 
 	/* Check if there's a duplicate PID and remove it if there is. */
