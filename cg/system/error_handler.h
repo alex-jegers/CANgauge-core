@@ -36,6 +36,8 @@ void error_show_msgbox(const char* msg);
  */
 void error_show_msgbox_from_lvgl_task(const char* msg);
 
+uint32_t error_handler_write_debugger(char* buffer);
+
 
 #ifdef __cplusplus
 } /*extern "C"*/
