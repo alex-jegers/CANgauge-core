@@ -1,6 +1,6 @@
 /**********     INCLUDES        **********/
 #include "can_obd.h"
-#include <system/can/can_obd_def.h>
+#include "can_obd_def.h"
 /**********     TYPEDEFS         **********/
 
 /**********		DEFINES		**********/

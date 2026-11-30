@@ -105,7 +105,7 @@ static void prv_task_can_obd(void* canbus)
 	/* Start the CAN transmitter task. */
 	assert( can_transmit_run(canbus, 15) == pdPASS );
 
-	/* Create counting semaphores to count how many CAN messages have been receieved. */
+	/* Create counting semaphores to count how many CAN messages have been received. */
 	prv_rx_fifo1_counter = xSemaphoreCreateCounting(64, 0);
 
 	/*Assign interrupt handler and enable new RX interrupt.*/
@@ -239,24 +239,24 @@ static pci_flow_ctrl_t prv_process_can_data(can_rx_buffer_entry_t* buf)
 				 */
 				prv_flow_ctrl_remaining_bytes -= 6;
 
-				can_tx_buffer_entry_t fc_continue_sending_frame =
-				{
-					.T0.bit.ID = id, .T0.bit.XTD = prv_id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-					.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-					.data[0] = 0x30, .data[1] = 0xFF, .data[2] = 0x00, .data[3] = 0xCC,
-					.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-				};
+				can_tx_buffer_entry_t fc_continue_sending_frame;
+				memset(&fc_continue_sending_frame, 0, sizeof(can_tx_buffer_entry_t));
+				uint8_t data_arr[8] = { 0x30, 0xFF, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+
 				if (prv_accept_consecutive_frames == false)
 				{
-					fc_continue_sending_frame.data[0] = 0x32;
+					data_arr[0] = 0x32;		//This means stop sending.
 					prv_current_data[prv_flow_ctrl_ptr][0] = raw_data_buffer[0];
 					prv_current_data[prv_flow_ctrl_ptr][1] = raw_data_buffer[1];
 					prv_current_data[prv_flow_ctrl_ptr][2] = raw_data_buffer[2];
 					prv_current_data[prv_flow_ctrl_ptr][3] = raw_data_buffer[3];
 				}
+				can_set_can_id(&fc_continue_sending_frame, id, prv_id_type);
+				can_set_data(&fc_continue_sending_frame, data_arr, 8);
 				can_transmit_handle_t* tx_hndl = can_transmit_create_high_priority_msg(FDCAN1);
 				if (tx_hndl == NULL) { return frame_type; }	//TODO: Handle this better, this would indicate an error.
 				can_transmit_set_msg_data(tx_hndl, &fc_continue_sending_frame);
+				can_transmit_set_delete_on_send(tx_hndl);
 				can_transmit_set_active(tx_hndl);
 			}
 
@@ -295,25 +295,27 @@ static pci_flow_ctrl_t prv_process_can_data(can_rx_buffer_entry_t* buf)
 
 static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 {
-	can_tx_buffer_entry_t tx_buf =
-	{
-		.T0.bit.ID = can_id, .T0.bit.XTD = id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-		.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-		.data[0] = 0x02, .data[1] = 0x01, .data[2] = 0x00, .data[3] = 0xCC,
-		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-	};
+	can_tx_buffer_entry_t tx_buf;
+	memset(&tx_buf, 0, sizeof(can_tx_buffer_entry_t));
+	uint8_t data_arr[8] = { 0x02, 0x01, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+	can_set_can_id(&tx_buf, can_id, id_type);
 
-	/* Request PIDs 0x00, 0x20, 0x40, 0x60, 0x80, 0xA0 with service 01. */
+	/*
+	 * This loop creates 6 CAN transmit handles to request PIDs 0x00, 0x20,
+	 * 0x40, 0x60, 0x80, 0xA0 with Service 0x01.
+	 */
 	for (uint8_t i = 0; i < 0xA1; i += 0x20)
 	{
-		tx_buf.data[2] = i;
-		can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
-		can_transmit_set_msg_data(avail_pids, &tx_buf);
-		can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
-		can_transmit_set_active(avail_pids);
+		data_arr[2] = i;						//Set the PID.
+		can_set_data(&tx_buf, data_arr, 8);		//Edit the data array in the buffer.
+		can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);	//Create a transmit handle.
+		can_transmit_set_msg_data(avail_pids, &tx_buf);							//Copy the TX buffer to the transmit handle.
+		can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);		//Make it a one shot message.
+		can_transmit_set_delete_on_send(avail_pids);							//Delete it after sending.
+		can_transmit_set_active(avail_pids);									//Activate it. Repeat.
 	}
 
-	/* Wait for up to a second to see if anything gets recieved. */
+	/* Wait for up to a second to see if anything gets received. */
 	for (uint8_t i = 0; i < 6; i++)
 	{
 		if (xSemaphoreTake(prv_rx_fifo1_counter, pdMS_TO_TICKS(500)) == pdTRUE)
@@ -329,13 +331,15 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 	}
 
 	/* Request PIDs 0x00, 0x20, 0x40, 0x60 with service 09. */
-	tx_buf.data[1] = 0x09;
+	data_arr[1] = 0x09;
 	for (uint8_t i = 0; i < 0x61; i += 0x20)
 	{
-		tx_buf.data[2] = i;
+		data_arr[2] = i;
+		can_set_data(&tx_buf, data_arr, 8);
 		can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
 		can_transmit_set_msg_data(avail_pids, &tx_buf);
 		can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
+		can_transmit_set_delete_on_send(avail_pids);
 		can_transmit_set_active(avail_pids);
 	}
 
@@ -358,19 +362,21 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 
 static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 {
-	can_tx_buffer_entry_t tx_buf =
-	{
-		.T0.bit.ID = can_id, .T0.bit.XTD = id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-		.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-		.data[0] = 0x02, .data[1] = 0x01, .data[2] = 0x00, .data[3] = 0xCC,
-		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-	};
+	/* Create a TX buffer and zero it out. */
+	can_tx_buffer_entry_t tx_buf;
+	memset(&tx_buf, 0, sizeof(can_tx_buffer_entry_t));
 
-	/* Send a request for PID 0x00. */
-	tx_buf.data[2] = 0x00;
+	/* The data bytes for the TX buffer. */
+	uint8_t data_arr[8] = { 0x02, 0x01, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+
+	/* Set the ID and data of the buffer. */
+	can_set_can_id(&tx_buf, can_id, id_type);
+	can_set_data(&tx_buf, data_arr, 8);
+
 	can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
 	can_transmit_set_msg_data(avail_pids, &tx_buf);
 	can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
+	can_transmit_set_delete_on_send(avail_pids);
 	can_transmit_set_active(avail_pids);
 
 	/* Wait a second to see if we get a response.*/
@@ -390,17 +396,14 @@ static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 }
 static void prv_get_extra_pids(uint8_t pid)
 {
-	can_tx_buffer_entry_t tx_buf =
-	{
-		.T0.bit.ID = prv_query_can_id, .T0.bit.XTD = prv_id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-		.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-		.data[0] = 0x02, .data[1] = 0x01, .data[2] = 0x00, .data[3] = 0xCC,
-		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-	};
-
+	can_tx_buffer_entry_t tx_buf;
+	memset(&tx_buf, 0, sizeof(can_tx_buffer_entry_t));
+	uint8_t data_arr[8] = { 0x02, 0x01, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
 	prv_accept_consecutive_frames = false;		//This is probably going to cause a multi frame message but we only want the first.
 
-	tx_buf.data[2] = pid;
+	can_set_can_id(&tx_buf, prv_query_can_id, prv_id_type);
+	data_arr[2] = pid;
+	can_set_data(&tx_buf, data_arr, 8);
 	can_transmit_handle_t* x = can_transmit_create_msg(FDCAN1);
 	assert( x != NULL );
 	can_transmit_set_msg_data(x, &tx_buf);
@@ -496,14 +499,14 @@ static uint8_t prv_get_consecutive_frame_number(can_rx_buffer_entry_t* buf)
 
 static void prv_get_vin()
 {
-		can_tx_buffer_entry_t tx_buf =
-	{
-		.T0.bit.ID = prv_query_can_id, .T0.bit.XTD = prv_id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-		.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-		.data[0] = 0x02, .data[1] = 0x09, .data[2] = 0x02, .data[3] = 0xCC,
-		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-	};
+	/* Make the TX buffer. */
+	can_tx_buffer_entry_t tx_buf;
+	memset(&tx_buf, 0, sizeof(can_tx_buffer_entry_t));
+	uint8_t data_arr[8] = { 0x02, 0x09, 0x02, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+	can_set_can_id(&tx_buf, prv_query_can_id, prv_id_type);
+	can_set_data(&tx_buf, data_arr, 8);
 
+	/* Make the transmit handle. */
 	can_transmit_handle_t* x = can_transmit_create_msg(FDCAN1);
 	can_transmit_set_msg_data(x, &tx_buf);
 	can_transmit_set_period(x, CAN_TRANSMIT_PERIOD_ONE_SHOT);
@@ -513,7 +516,6 @@ static void prv_get_vin()
 	uint8_t counter = 3;
 	while (( xSemaphoreTake(prv_rx_fifo1_counter, pdMS_TO_TICKS(500)) == pdTRUE ) && ( counter > 0 ))
 	{
-
 		/* Response received. Process it and return true. */
 		can_rx_buffer_entry_t rx_buf;
 		can_read_from_fifo1(FDCAN1, &rx_buf);
@@ -617,13 +619,10 @@ bool can_obd_set_current_data_query(uint8_t pid1, uint8_t pid2, uint8_t pid3, ui
 {
 	bool rtn_val = false;
 	/* Data byte 2 needs to be changed depending on the data being requested. */
-	can_tx_buffer_entry_t iso15765_query =
-	{
-		.T0.bit.ID = prv_query_can_id, .T0.bit.XTD = prv_id_type, .T0.bit.RTR = CAN_RTR_DATA_FRAME,
-		.T1.bit.DLC = 8, .T1.bit.EFC = 0, .T1.bit.BRS = 0, .T1.bit.FDF = 0,
-		.data[0] = 0x02, .data[1] = 0x01, .data[2] = 0x00, .data[3] = 0xCC,
-		.data[4] = 0xCC, .data[5] = 0xCC, .data[6] = 0xCC, .data[7] = 0xCC,
-	};
+	can_tx_buffer_entry_t iso15765_query;
+	memset(&iso15765_query, 0, sizeof(can_tx_buffer_entry_t));
+	uint8_t data_arr[8] = { 0x02, 0x01, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+	can_set_can_id(&iso15765_query, prv_query_can_id, prv_id_type);
 
 	/* Create a CAN TX message if it hasnt been created already. */
 	if (prv_current_data_query[0] == NULL)
@@ -672,19 +671,20 @@ bool can_obd_set_current_data_query(uint8_t pid1, uint8_t pid2, uint8_t pid3, ui
 		switch (num_pids - 1)
 		{
 		case 0:
-			iso15765_query.data[2] = pid_arr[0];
+			data_arr[2] = pid_arr[0];
 			break;
 		case 1:
-			iso15765_query.data[2] = pid_arr[1];
+			data_arr[2] = pid_arr[1];
 			break;
 		case 2:
-			iso15765_query.data[2] = pid_arr[2];
+			data_arr[2] = pid_arr[2];
 			break;
 		case 3:
-			iso15765_query.data[2] = pid_arr[3];
+			data_arr[2] = pid_arr[3];
 			break;
 		}
 		/* Add the CAN message, set its transmit period, and activate it. */
+		can_set_data(&iso15765_query, data_arr, 8);
 		can_transmit_set_msg_data(prv_current_data_query[num_pids - 1], &iso15765_query);
 		can_transmit_set_period(prv_current_data_query[num_pids - 1], 15);
 		can_transmit_set_active(prv_current_data_query[num_pids - 1]);
