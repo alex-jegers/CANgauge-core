@@ -552,7 +552,7 @@ uint32_t can_get_tx_buffer_index(FDCAN_GlobalTypeDef* canbus, can_tx_buffer_entr
 
 	if (canbus == FDCAN2)
 	{
-		index = ((uint32_t)dest_addr - (uint32_t)CAN1_TX_BUFFER_ADDR) / sizeof(can_tx_buffer_entry_t);
+		index = ((uint32_t)dest_addr - (uint32_t)CAN2_TX_BUFFER_ADDR) / sizeof(can_tx_buffer_entry_t);
 	}
 
 	return index;
