@@ -116,8 +116,8 @@ static void prv_task_can_obd(void* canbus)
 	can_std_id_filter_t saej1979_std_filter;
 	saej1979_std_filter.S0.bit.SFEC = CAN_SFEC_STORE_FIFO1;
 	saej1979_std_filter.S0.bit.SFT = CAN_SFT_RANGE;
-	saej1979_std_filter.S0.bit.SFID1 = 0x7e0;
-	saej1979_std_filter.S0.bit.SFID2 = 0x7e8;
+	saej1979_std_filter.S0.bit.SFID1 = 0x7e8;
+	saej1979_std_filter.S0.bit.SFID2 = 0x7ef;
 	can_set_std_id_filter(canbus, 0, &saej1979_std_filter);
 
 	can_ext_id_filter_t saej1979_ext_filter;
