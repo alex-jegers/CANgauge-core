@@ -70,28 +70,37 @@ static void prv_task_can_transmit(void* context)
     uint8_t num_reg_handles = CAN_TX_TOT_MSGS - num_high_pri_handles;
     
 
-    static uint32_t current_time_ms = 0;
-    static uint32_t time_till_next = pdMS_TO_TICKS(500);
+    int32_t current_time_ms = 0;
+    int32_t time_till_next = pdMS_TO_TICKS(500);
+    int32_t last_tx_timestamp = 0;
+    uint8_t restart_position = 0;
+    uint8_t i = restart_position;
 
     while (1)
     {
-        current_time_ms = xTaskGetTickCount();
-
+    	current_time_ms = xTaskGetTickCount();
         /* First check the high priority handles and see if any of them need to be transmitted. */
         for (uint8_t x = 0; x < num_high_pri_handles; x++)
         {
             can_transmit_handle_t* this_high_pri_handle = prv_get_high_pri_handle(this_context, x);
-        	if (this_high_pri_handle->active == true)
+        	if (this_high_pri_handle->active == true)							//If a high priority handle is active, it needs to be sent.
         	{
-        		prv_set_handle_pending(this_high_pri_handle);
-        		can_tx(canbus, CAN_TX_TOT_MSGS - num_high_pri_handles + x);
-        		xTaskDelayUntil(&current_time_ms, pdMS_TO_TICKS(min_time_between_ms));
-        		can_transmit_set_inactive(this_high_pri_handle);
-        		current_time_ms = xTaskGetTickCount();
+        		prv_set_handle_pending(this_high_pri_handle);					//Set it as pending to be sent.
+        		can_tx(canbus, CAN_TX_TOT_MSGS - num_high_pri_handles + x);		//Request the buffer to be sent.
+        		last_tx_timestamp = current_time_ms;
+        		if ((this_high_pri_handle->delete_on_send == true)  && (this_high_pri_handle->tx_bto_cb == NULL))				//If it is a delete on send, delete it.
+        		{
+        			prv_delete_handle(this_high_pri_handle);
+        		}
+        		xTaskDelayUntil(&current_time_ms, pdMS_TO_TICKS(min_time_between_ms));	//Delay for min time between.
+        		can_transmit_set_inactive(this_high_pri_handle);		//This will just return false if it was deleted.
+        		current_time_ms = xTaskGetTickCount();					//Reset the current time.
         	}
         }
 
-        static uint8_t restart_position = 0;
+
+        time_till_next = 0xFFFFFFFF;//pdMS_TO_TICKS(500);
+
         uint8_t i = restart_position;
         do
         {
@@ -107,18 +116,26 @@ static void prv_task_can_transmit(void* context)
                 continue;
             }
 
-            /* If the period is one shot, send it then delete it. Delay for the min time between messages. */
+            /*
+             * If the period is one shot, send it then in-activate it, if delete after send is set,
+             * delete it. Delay for the min time between messages.
+             */
             if (this_handle->period_ms == CAN_TRANSMIT_PERIOD_ONE_SHOT)
             {
             	prv_set_handle_pending(this_handle);
                 can_tx(canbus, i);
+                last_tx_timestamp = current_time_ms;
+        		if ((this_handle->delete_on_send == true) && (this_handle->tx_bto_cb == NULL))				//If it is a delete on send, delete it.
+        		{
+        			prv_delete_handle(this_handle);
+        		}
                 can_transmit_set_inactive(this_handle);
                 time_till_next = min_time_between_ms;
                 restart_position = i;
                 break;
             }
 
-            uint32_t time_since_last = current_time_ms - this_handle->last_time_sent;
+            int32_t time_since_last = current_time_ms - this_handle->last_time_sent;
             /* If the time since the last TX is greater than the period... */
             if (time_since_last >= this_handle->period_ms)
             {
@@ -130,10 +147,11 @@ static void prv_task_can_transmit(void* context)
                 this_handle->last_time_sent = current_time_ms;
                 
                 time_till_next = min_time_between_ms;
+                last_tx_timestamp = current_time_ms;
                 restart_position = i + 1;
 
                 /* Make sure were not trying to restart at a value higher than possible. */
-                if (restart_position > num_reg_handles)
+                if (restart_position >= num_reg_handles)
                 {
                 	restart_position = 0;
                 }
@@ -143,7 +161,7 @@ static void prv_task_can_transmit(void* context)
             {
                 /* If the buffer isn't due to be sent... */
                 /* Calculate how much time is left till it is ready to be sent. */
-                uint32_t next = this_handle->period_ms - time_since_last;
+                int32_t next = this_handle->period_ms - time_since_last;
                 /* Check if this is less than the current amount of time to wait. */
                 if (next <= time_till_next)
                 {
@@ -157,10 +175,22 @@ static void prv_task_can_transmit(void* context)
 
         }
 
-        time_till_next = time_till_next - (xTaskGetTickCount() - current_time_ms);
+        /*
+         * We want to make sure that if something was sent we wait for the min time between even if
+         * another handle is newly activating notifying the task.
+         */
+     //   if (time_till_next != 0xFFFFFFFF)
+       // {
+       // 	time_till_next = time_till_next - (xTaskGetTickCount() - current_time_ms);
+       // 	vTaskDelay(min_time_between_ms);
+        //}
         ulTaskNotifyTake(pdFALSE, time_till_next);
-        //vTaskDelayUntil(&current_time_ms, time_till_next);
-        time_till_next = 0xFFFF;//pdMS_TO_TICKS(500);
+        int32_t delayed_time_ms = xTaskGetTickCount() - last_tx_timestamp;
+        if (delayed_time_ms < min_time_between_ms)
+        {
+        	vTaskDelay(min_time_between_ms - delayed_time_ms);
+        }
+
     }
     /*** END OF TASK. ***/
     vTaskDelete(NULL);
@@ -210,6 +240,10 @@ static void prv_can_tx_bto_int_handler(prv_can_tx_ctrl_t* can_tx_ctrl)
 		{
 			handles[i].tx_bto_cb(xTaskGetTickCountFromISR());
 			prv_set_handle_not_pending(&handles[i]);
+            if (handles[i].delete_on_send == true)
+            {
+                prv_delete_handle(&handles[i]);
+            }
 		}
 	}
 }
@@ -227,13 +261,13 @@ static void prv_can2_tx_bto_int_handler()
 
 static can_transmit_handle_t* prv_get_high_pri_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index)
 {
-	if (index > can_tx_ctrl->num_high_pri_msgs) { return NULL; }
+	if (index >= can_tx_ctrl->num_high_pri_msgs) { return NULL; }
 	return &can_tx_ctrl->handles[CAN_TX_TOT_MSGS - can_tx_ctrl->num_high_pri_msgs + index];
 }
 static can_transmit_handle_t* prv_get_reg_handle(prv_can_tx_ctrl_t* can_tx_ctrl, uint8_t index)
 {
 	uint8_t num_reg_handles = CAN_TX_TOT_MSGS - can_tx_ctrl->num_high_pri_msgs;
-	if (index > num_reg_handles) { return NULL; }
+	if (index >= num_reg_handles) { return NULL; }
 	return &can_tx_ctrl->handles[index];
 }
 
@@ -249,7 +283,7 @@ bool can_transmit_run(FDCAN_GlobalTypeDef* can, uint32_t min_time_between_msg_ms
         return false;
     }
 
-    BaseType_t val;
+    BaseType_t val = pdFAIL;
     if (can == FDCAN1)
     {
     	if (prv_can1.task_handle != NULL)
@@ -339,7 +373,11 @@ can_transmit_handle_t* can_transmit_create_msg(FDCAN_GlobalTypeDef* canbus)
     	    num_reg_handles = CAN2_TX_NUM_REG_MSGS;
             this_instance = &prv_can2;
     	}
-        else { return NULL; }
+        else 
+        { 
+            xSemaphoreGive(prv_create_msg_mutex);
+            return NULL; 
+        }
 
         /* Check if there is a handle in the array that is NULL, that means it's not being used
             and we can take it.
@@ -381,7 +419,11 @@ can_transmit_handle_t* can_transmit_create_high_priority_msg(FDCAN_GlobalTypeDef
         	num_high_pri_handles = prv_can2.num_high_pri_msgs;
             this_instance = &prv_can2;
     	}
-        else { return NULL; }
+        else 
+        { 
+            xSemaphoreGive(prv_create_msg_mutex);
+            return NULL; 
+        }
 
         /* Check if there is a handle in the array that is NULL, that means it's not being used
             and we can take it.
@@ -409,6 +451,16 @@ bool can_transmit_set_period(can_transmit_handle_t* hndl, uint32_t period_ms)
         return false;
     }
     hndl->period_ms = period_ms;
+    return true;
+}
+
+bool can_transmit_set_delete_on_send(can_transmit_handle_t* hndl)
+{
+    if ((hndl == NULL) || (hndl->buf == NULL))
+    {
+        return false;
+    }
+    hndl->delete_on_send = true;
     return true;
 }
 

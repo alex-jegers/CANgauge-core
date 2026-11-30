@@ -49,6 +49,7 @@ typedef struct
     void (*tx_brp_cb)(uint32_t time_ms);    //Callback function to call when the message is requested to be sent.
     void (*tx_bto_cb)(uint32_t time_ms);	//Callback function to call after a message is transmitted. Can be NULL if not needed.
     bool pending; 							//There's no way to clear the transmission occurred bit so we need a way to know which ones switched from pending to occurred.
+    bool delete_on_send;					//If this is set to true, the API will mark the message as deleted when it's sent.
 }can_transmit_handle_t;
 
 
@@ -98,6 +99,12 @@ can_transmit_handle_t* can_transmit_create_high_priority_msg(FDCAN_GlobalTypeDef
  * as inactive but not deleted. It can be sent as a one shot message again by passing it to can_transmit_set_active.
  */
 bool can_transmit_set_period(can_transmit_handle_t* hndl, uint32_t period_ms);
+
+/**
+ * @brief Will delete a handle after requesting it to be sent. Has no effect if used on a handle that doesn't have
+ * a period of one shot.
+ */
+bool can_transmit_set_delete_on_send(can_transmit_handle_t* hndl);
 
 /**
  * @brief buf gets copied into CAN TX message RAM and does not need a permanent lifespan. buf can be
