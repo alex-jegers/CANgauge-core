@@ -312,7 +312,10 @@ static void usb_msc_handle_cbw()
 	
 	else
 	{
-		assert(0);
+		/* TODO: make sure this is the right way to handle an unrecognized command. */
+		header.dCSWDataResidue = 0;
+		usb_write_fifo1(USB_DFIFO(1), &header, sizeof(usb_msc_csw_t));
+		//assert(0);
 	}
 
 }
