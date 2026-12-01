@@ -8,6 +8,7 @@
 #include <string.h>				//For memcpy.
 #include <stdbool.h>
 #include "can_obd.h"
+#include "system/error_handler.h"
 
 /**********		DEFINES		**********/
 #define EVENT_BITS_TASK_STOPPED			0x1 << 0
@@ -41,11 +42,11 @@ TaskHandle_t prv_task_handle;
 EventGroupHandle_t prv_event_group = NULL;
 SemaphoreHandle_t prv_rx_fifo1_counter = NULL;
 
-static uint8_t prv_current_data[0xB0][24];
+static uint8_t prv_current_data[0xB0][24];		//Holds the raw current data as it comes in.
 
-static uint8_t prv_infotype_data[0x78][24];
-static uint32_t prv_query_can_id = 0x00;
-static uint32_t prv_response_can_id = 0x00;			//The ID that the car responds with when were checking for an ECU present.
+static uint8_t prv_infotype_data[0x78][24];		//Holds the raw infotype data as it comes in.
+static uint32_t prv_query_can_id = 0x00;		
+static uint32_t prv_response_can_id = 0x00;		//The ID that the car responds with when were checking for an ECU present.
 static can_id_t prv_id_type = 0x00;
 
 static uint8_t prv_flow_ctrl_ptr = 0;
@@ -64,12 +65,16 @@ static pci_flow_ctrl_t prv_process_can_data(can_rx_buffer_entry_t* buf);
  */
 static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type);
 /** 
- * prv_uds_ecu_present:
- * desc:
- * 		returns true if it found an uds session at the requested CAN ID.
- * 		false if not.
+ * @brief Requests Service 0x01 PIDs 0x00 and counts how many control modules respond.
+ * @return The number of control modules present.
  */
-static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type);
+static int8_t prv_uds_ecu_present(uint32_t can_id, can_id_t id_type);
+/**
+ * @brief Figures out how many ECUs are present and what their addresses are. Then figures out which one has
+ * the most available PIDs and assigns that CAN ID as the prv_query_id. The rest of the module will use that
+ * physical address to query for data.
+ */
+static uint32_t prv_get_physical_query_address();
 static void prv_get_extra_pids(uint8_t pid);			//Will populate a nested PIDs availability.
 static bool prv_update_available_uds_data();			//Checks to see if the CAN controller task found UDS data, returns false if there's nothing there.
 static void prv_fifo1_int_handler();
@@ -105,13 +110,6 @@ static void prv_task_can_obd(void* canbus)
 	/* Start the CAN transmitter task. */
 	assert( can_transmit_run(canbus, 15) == pdPASS );
 
-	/* Create counting semaphores to count how many CAN messages have been received. */
-	prv_rx_fifo1_counter = xSemaphoreCreateCounting(64, 0);
-
-	/*Assign interrupt handler and enable new RX interrupt.*/
-	can_assign_rx_rf1n_cb(canbus, prv_fifo1_int_handler);
-	can_enable_rx_rf1n_interrupt(canbus);
-
 	/* Create a filter to store SAE J1979 messages in fifo1. */
 	can_std_id_filter_t saej1979_std_filter;
 	saej1979_std_filter.S0.bit.SFEC = CAN_SFEC_STORE_FIFO1;
@@ -127,30 +125,32 @@ static void prv_task_can_obd(void* canbus)
 	saej1979_ext_filter.F1.bit.EFID2 = 0x18DAF1FF;
 	can_set_ext_id_filter(canbus, 0, &saej1979_ext_filter);
 
-	/* Check for an ECU at CAN ID 0x7DF. */
-	if (prv_uds_ecu_present(0x7DF, CAN_ID_STD))
+	/* Create counting semaphores to count how many CAN messages have been received. */
+	prv_rx_fifo1_counter = xSemaphoreCreateCounting(64, 0);
+
+	/*Assign interrupt handler and enable new RX interrupt.*/
+	can_assign_rx_rf1n_cb(canbus, prv_fifo1_int_handler);
+	can_enable_rx_rf1n_interrupt(canbus);
+
+	/* Check for an ECU and determine its physical address and ID type. */
+	if ((prv_response_can_id = prv_get_physical_query_address()) > 0x7FF)
 	{
-		prv_query_can_id = 0x7DF;
-		prv_id_type = CAN_ID_STD;
-		
-	}
-	/* Check for an ECU at CAN ID 0x18DB33F1. */
-	else if (prv_uds_ecu_present(0x18DB33F1, CAN_ID_XTD))
-	{
-		prv_query_can_id = 0x18DB33F1;
+		uint32_t sa = prv_response_can_id & 0x000000FF;		//Source address per iso 15765-4.
+		uint32_t ta = sa << 8;
+		prv_query_can_id = 0x18DA00F1 | (ta);
 		prv_id_type = CAN_ID_XTD;
 	}
 	else
 	{
-		prv_query_can_id = 0x00;
-		prv_task_run = false;
+		prv_query_can_id = prv_response_can_id - 8;
+		prv_id_type = CAN_ID_STD;
 	}
+
 
 	/* If the CAN ID isn't 0x00 (meaning it found an ECU, ask for all the other "available PIDs" PIDs.)*/
 	if (prv_query_can_id != 0x00)
 	{
-		can_id_t can_id_type = (prv_query_can_id == 0x7DF) ? CAN_ID_STD : CAN_ID_XTD;
-		prv_get_available_pids(prv_query_can_id, can_id_type);		//This just requests the "available PIDs" PIDs.
+		prv_get_available_pids(prv_query_can_id, prv_id_type);		//This just requests the "available PIDs" PIDs.
 		prv_update_available_uds_data();						//This organizes the raw data into the array in can_uds_def.h and sets available to true where applicable.
 		prv_get_vin();
 	}
@@ -360,7 +360,7 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 	return true;
 }
 
-static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
+static int8_t prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 {
 	/* Create a TX buffer and zero it out. */
 	can_tx_buffer_entry_t tx_buf;
@@ -379,8 +379,9 @@ static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 	can_transmit_set_delete_on_send(avail_pids);
 	can_transmit_set_active(avail_pids);
 
-	/* Wait a second to see if we get a response.*/
-	if (xSemaphoreTake(prv_rx_fifo1_counter, pdMS_TO_TICKS(1000)) == pdTRUE)
+	/* See how many responses we get in a second. */
+	int8_t count = 0;
+	while (xSemaphoreTake(prv_rx_fifo1_counter, pdMS_TO_TICKS(1000)) == pdTRUE)
 	{
 		/* Response received. Process it and return true. */
 		can_rx_buffer_entry_t rx_buf;
@@ -388,12 +389,113 @@ static bool prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 		pci_flow_ctrl_t frame_type = prv_process_can_data(&rx_buf);
 		if (frame_type == PCI_FLOW_CTRL_SF)
 		{
+			count++;
 			prv_response_can_id = can_get_can_id(&rx_buf);
-			return true;
+			//return true;
 		}
 	}
-	return false;
+	return count;
 }
+
+static uint32_t prv_get_physical_query_address()
+{
+	int8_t ecu_cnt = 0;
+	uint32_t functional_addr;
+	can_id_t functional_addr_type;
+	typedef struct phy_id_info
+	{
+		uint32_t phy_address;
+		uint32_t avail_pids_0;
+		uint32_t avail_pids_cnt;
+	} phy_id_info_t;
+
+	/**
+	 * Figure out how many ECUs there are so we can allocate an array to hold the
+	 * physical ECU addresses.
+	 */
+	if ((ecu_cnt = prv_uds_ecu_present(0x7DF, CAN_ID_STD)) != 0)
+	{
+		functional_addr = 0x7DF;
+		functional_addr_type = CAN_ID_STD;
+	}
+	else if ((ecu_cnt = prv_uds_ecu_present(0x18DB33F1, CAN_ID_XTD)) != 0)
+	{
+		functional_addr = 0x18DB33F1;
+		functional_addr_type = CAN_ID_XTD;
+	}
+
+	/*** Send out a request for Service 1 PID 0 again and get all the avail PIDs. */
+	/* Create a TX buffer and zero it out. */
+	can_tx_buffer_entry_t tx_buf;
+	memset(&tx_buf, 0, sizeof(can_tx_buffer_entry_t));
+
+	/* The data bytes for the TX buffer. */
+	uint8_t data_arr[8] = { 0x02, 0x01, 0x00, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+
+	/* Set the ID and data of the buffer. */
+	can_set_can_id(&tx_buf, functional_addr, functional_addr_type);
+	can_set_data(&tx_buf, data_arr, 8);
+
+	can_transmit_handle_t* avail_pids = can_transmit_create_msg(FDCAN1);
+	can_transmit_set_msg_data(avail_pids, &tx_buf);
+	can_transmit_set_period(avail_pids, CAN_TRANSMIT_PERIOD_ONE_SHOT);
+	can_transmit_set_delete_on_send(avail_pids);
+	can_transmit_set_active(avail_pids);
+
+
+	phy_id_info_t* phy_info = (phy_id_info_t*)calloc(ecu_cnt, sizeof(phy_id_info_t));
+	if (phy_info == NULL)
+	{
+		error_show_msgbox("Memory error in can_obd.c");
+		return 0x00;
+	}
+	/* See how many responses we get in a second. */
+	uint8_t counter = 0;
+	while (xSemaphoreTake(prv_rx_fifo1_counter, pdMS_TO_TICKS(1000)) == pdTRUE)
+	{
+		if (counter >= ecu_cnt)		//This so we dont write past the size of the array.
+		{
+			break;
+		}
+		/* Response received. Process it and return true. */
+		can_rx_buffer_entry_t rx_buf;
+		can_read_from_fifo1(FDCAN1, &rx_buf);
+		phy_info[counter].phy_address = can_get_can_id(&rx_buf);
+		pci_flow_ctrl_t frame_type = prv_process_can_data(&rx_buf);
+		if (frame_type == PCI_FLOW_CTRL_SF)
+		{
+			phy_info[counter].avail_pids_0 = can_obd_get_raw_current_data(0, 0, 4);
+		}
+		counter++;
+	}
+	if (counter != ecu_cnt)
+	{
+		free(phy_info);
+		error_show_msgbox("Couldn't find phy address, using functional.");
+		return functional_addr;
+	}
+
+	/*** Figure out which physical address has the most available PIDs. ***/
+	uint32_t avail_pids_cnt = 0;
+	uint32_t rtn_val = 0;
+	for (uint8_t i = 0; i < ecu_cnt; i++)
+	{
+		uint32_t avail_pids_msk = phy_info[i].avail_pids_0;
+		for (uint32_t x = 0; x < 32; x++)		//Cycle through every bit of the available PIDs mask.
+		{
+			if ((avail_pids_msk >> x) & 0x1) { phy_info[i].avail_pids_cnt++; }
+		}
+		if (phy_info[i].avail_pids_cnt > avail_pids_cnt)
+		{
+			avail_pids_cnt = phy_info[i].avail_pids_cnt;
+			rtn_val = phy_info[i].phy_address;
+		}
+	}
+
+	free(phy_info);
+	return rtn_val;
+}
+
 static void prv_get_extra_pids(uint8_t pid)
 {
 	can_tx_buffer_entry_t tx_buf;
