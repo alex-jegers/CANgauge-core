@@ -135,14 +135,12 @@ static void prv_task_can_obd(void* canbus)
 	/* Check for an ECU and determine its physical address and ID type. */
 	if ((prv_response_can_id = prv_get_physical_query_address()) > 0x7FF)
 	{
-		uint32_t sa = prv_response_can_id & 0x000000FF;		//Source address per iso 15765-4.
-		uint32_t ta = sa << 8;
-		prv_query_can_id = 0x18DA00F1 | (ta);
+		prv_query_can_id = 0x18DB33F1;
 		prv_id_type = CAN_ID_XTD;
 	}
 	else
 	{
-		prv_query_can_id = prv_response_can_id - 8;
+		prv_query_can_id = 0x7DF;
 		prv_id_type = CAN_ID_STD;
 	}
 
@@ -322,7 +320,13 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 		{
 			can_rx_buffer_entry_t rx_buf;
 			can_read_from_fifo1(FDCAN1, &rx_buf);
-			prv_process_can_data(&rx_buf);
+			/* Only process it if it's from the ID we want responses from, this stops it from displaying the
+			 * available PIDs from a module that doesnt have many.
+			 */
+			if (can_get_can_id(&rx_buf) == prv_response_can_id)
+			{
+				prv_process_can_data(&rx_buf);
+			}
 		}
 		else if (i == 0)	//Only return false if we dont get a response to 0x00.
 		{
