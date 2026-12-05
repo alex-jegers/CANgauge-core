@@ -68,7 +68,7 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type);
  * @brief Requests Service 0x01 PIDs 0x00 and counts how many control modules respond.
  * @return The number of control modules present.
  */
-static int8_t prv_uds_ecu_present(uint32_t can_id, can_id_t id_type);
+static int8_t prv_uds_ecus_present(uint32_t can_id, can_id_t id_type);
 /**
  * @brief Figures out how many ECUs are present and what their addresses are. Then figures out which one has
  * the most available PIDs and assigns that CAN ID as the prv_query_id. The rest of the module will use that
@@ -130,7 +130,7 @@ static void prv_task_can_obd(void* canbus)
 
 	/*Assign interrupt handler and enable new RX interrupt.*/
 	can_assign_rx_rf1n_cb(canbus, prv_fifo1_int_handler);
-	can_enable_rx_rf1n_interrupt(canbus);
+	can_enable_rx_rf1n_interrupt(canbus);					//Enable the interrupt after the filters are set.
 
 	/* Check for an ECU and determine its physical address and ID type. */
 	if ((prv_response_can_id = prv_get_physical_query_address()) > 0x7FF)
@@ -364,7 +364,7 @@ static bool prv_get_available_pids(uint32_t can_id, can_id_t id_type)
 	return true;
 }
 
-static int8_t prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
+static int8_t prv_uds_ecus_present(uint32_t can_id, can_id_t id_type)
 {
 	/* Create a TX buffer and zero it out. */
 	can_tx_buffer_entry_t tx_buf;
@@ -404,8 +404,8 @@ static int8_t prv_uds_ecu_present(uint32_t can_id, can_id_t id_type)
 static uint32_t prv_get_physical_query_address()
 {
 	int8_t ecu_cnt = 0;
-	uint32_t functional_addr;
-	can_id_t functional_addr_type;
+	uint32_t functional_addr = 0;
+	can_id_t functional_addr_type = 0;
 	typedef struct phy_id_info
 	{
 		uint32_t phy_address;
@@ -417,15 +417,19 @@ static uint32_t prv_get_physical_query_address()
 	 * Figure out how many ECUs there are so we can allocate an array to hold the
 	 * physical ECU addresses.
 	 */
-	if ((ecu_cnt = prv_uds_ecu_present(0x7DF, CAN_ID_STD)) != 0)
+	if ((ecu_cnt = prv_uds_ecus_present(0x7DF, CAN_ID_STD)) != 0)
 	{
 		functional_addr = 0x7DF;
 		functional_addr_type = CAN_ID_STD;
 	}
-	else if ((ecu_cnt = prv_uds_ecu_present(0x18DB33F1, CAN_ID_XTD)) != 0)
+	else if ((ecu_cnt = prv_uds_ecus_present(0x18DB33F1, CAN_ID_XTD)) != 0)
 	{
 		functional_addr = 0x18DB33F1;
 		functional_addr_type = CAN_ID_XTD;
+	}
+	else
+	{
+		return 0;
 	}
 
 	/*** Send out a request for Service 1 PID 0 again and get all the avail PIDs. */
