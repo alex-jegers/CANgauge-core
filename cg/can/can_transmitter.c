@@ -70,9 +70,9 @@ static void prv_task_can_transmit(void* context)
     uint8_t num_reg_handles = CAN_TX_TOT_MSGS - num_high_pri_handles;
     
 
-    int32_t current_time_ms = 0;
-    int32_t time_till_next = pdMS_TO_TICKS(500);
-    int32_t last_tx_timestamp = 0;
+    uint32_t current_time_ms = 0;
+    uint32_t time_till_next = pdMS_TO_TICKS(500);
+    uint32_t last_tx_timestamp = 0;
     uint8_t restart_position = 0;
     uint8_t i = restart_position;
 
