@@ -138,10 +138,14 @@ static void prv_task_can_obd(void* canbus)
 		prv_query_can_id = 0x18DB33F1;
 		prv_id_type = CAN_ID_XTD;
 	}
-	else
+	else if (prv_response_can_id != 0x00)
 	{
 		prv_query_can_id = 0x7DF;
 		prv_id_type = CAN_ID_STD;
+	}
+	else
+	{
+		prv_query_can_id = 0x00;
 	}
 
 
