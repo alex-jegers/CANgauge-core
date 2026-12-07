@@ -1,11 +1,10 @@
 var indexSectionsWithContent =
 {
-  0: "[_abcdefilmprstvx",
-  1: "[cdfmpt",
+  0: "cdeflmpst",
+  1: "cdfmpt",
   2: "ceflms",
-  3: "cfmrs",
-  4: "_abdefirsvx",
-  5: "clr"
+  3: "cfms",
+  4: "cl"
 };
 
 var indexSectionNames =
@@ -14,8 +13,7 @@ var indexSectionNames =
   1: "classes",
   2: "files",
   3: "functions",
-  4: "variables",
-  5: "defines"
+  4: "defines"
 };
 
 var indexSectionLabels =
@@ -24,7 +22,6 @@ var indexSectionLabels =
   1: "Classes",
   2: "Files",
   3: "Functions",
-  4: "Variables",
-  5: "Macros"
+  4: "Macros"
 };
 

@@ -27,11 +27,7 @@ var NAVTREE =
   [ "CANgauge-core", "index.html", [
     [ "Classes", "annotated.html", [
       [ "Class List", "annotated.html", "annotated_dup" ],
-      [ "Class Index", "classes.html", null ],
-      [ "Class Members", "functions.html", [
-        [ "All", "functions.html", null ],
-        [ "Variables", "functions_vars.html", null ]
-      ] ]
+      [ "Class Index", "classes.html", null ]
     ] ],
     [ "Files", "files.html", [
       [ "File List", "files.html", "files_dup" ],
@@ -47,8 +43,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "_free_r_t_o_s_config_8h_source.html",
-"lv__conf_8h.html#aa82ae682af36a01ad4678760c31e0479",
-"unioncan__ext__id__filter__t_1_1_0funion_0e_8_f0.html"
+"lv__conf_8h.html#aa2accebeea37ccd12e78b34520d9fa13"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['id_0',['ID',['../structcan__rx__buffer__entry__t_1_1_0fstruct_0e_8_r0_8bit.html#a518c9c501bdcc65ea736017fac15a7cf',1,'can_rx_buffer_entry_t::[struct].R0.bit']]]
+  ['touch_5finfo_5fraw_5ft_0',['touch_info_raw_t',['../structtouch__info__raw__t.html',1,'']]],
+  ['touch_5finfo_5ft_1',['touch_info_t',['../structtouch__info__t.html',1,'']]]
 ];

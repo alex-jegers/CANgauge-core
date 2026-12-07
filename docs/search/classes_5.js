@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['prv_5fcan_5ftx_5fctrl_5fstruct_0',['prv_can_tx_ctrl_struct',['../structprv__can__tx__ctrl__struct.html',1,'']]],
-  ['putbuff_1',['putbuff',['../structputbuff.html',1,'']]]
+  ['touch_5finfo_5fraw_5ft_0',['touch_info_raw_t',['../structtouch__info__raw__t.html',1,'']]],
+  ['touch_5finfo_5ft_1',['touch_info_t',['../structtouch__info__t.html',1,'']]]
 ];

@@ -1,8 +1,10 @@
 /**
  * @file can_transmitter.h
- * @brief This is a scheduler for transmitting periodic messages on FDCAN 1 or 2.
- * CAN messages can be assigned to a regular or high priority
- * message slot. High-priority handles are checked first each cycle and are always one
+ * @brief This is a scheduler for transmitting messages on FDCAN 1 and/or 2. It abstracts away the management of individual
+ * CAN message buffers and allows the application to send periodically timed messages or single one-shot CAN messages.
+ * 
+ * CAN messages can be assigned to a regular or high priority message slot. 
+ * High-priority handles are checked first each cycle and are always one
  * shot. Regular handles are scanned round-robin starting from the last stop position.
  * One-shot messages are sent and then deactivated while regular periodic messages are sent when
  * their period has elapsed. The time between transmissions will never exceed

@@ -1,4 +1,28 @@
-
+/**
+ * @file can_obd.h
+ * @brief This is a higher level API for communicating with a vehicle over the ISO 15765 and 15031 network.
+ * It supports ISO 15031 Service 01 and 09 (current data and infotype data). Service 01 is what is commonly used
+ * to get data from certain "PIDs" (parameter IDs) such as RPM, coolant temp, air/fuel ratio, etc.
+ * 
+ * To use this API, first call can_obd_run(). This will initialize the low level CAN driver and set up a filter to 
+ * accept ISO 15031 messages into FDCAN1 FIFO1. It will enable can_tranmistter.h for FDCAN1 as well. After this
+ * it will determine which CAN ID to use for the vehicle it is connected to and query the vehicle for
+ * what PIDs are availabe the the VIN. If initialized successfully, can_obd_is_init() will return true.
+ * If it did not find a vehicle can_obd_is_init() will return false. Once initialized, data can be requested
+ * from the vehicle using can_obd_set_current_data_query. When recieved, the raw data is stored in a large 2D 
+ * array structed in a way that matches the format described in SAE J1979-DA (i.e. PID 0x70, data byte B and C
+ * are stored in prv_current_data[0x70][1] and [0x70][2] respectively). The mapping of the raw data is defined
+ * by the can_obd_current_data_t or can_obd_infotype_data_t structs. To build on the example above, PID 0x70 
+ * data bytes B an C make up "Target Boost Pressure A". To retrieve Target Boost Pressure A from the vehicle,
+ * the application would call can_obd_set_current_data_query(0x70, 0x00, 0x00, 0x00) (to get the PID you can
+ * use can_obd_get_current_data_by_name("Target Boost Pressure A")->pid_code). After settung the query, the
+ * application would call 
+ * can_obd_get_processed_current_data(can_obd_get_current_data_by_name("Target Boost Pressure A")). The names 
+ * and PIDs of all the current data are defined in can_obd_def.c and the CANgauge user manual.
+ * 
+ * @attention The internal task (prv_task_can_obd) and API use FDCAN1 so it is important that you don't use FDCAN1
+ * for anything else while can_obd is running.
+ */
 #ifndef _CAN_UDS_H_
 #define _CAN_UDS_H_
 

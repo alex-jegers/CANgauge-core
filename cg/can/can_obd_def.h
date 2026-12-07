@@ -1,4 +1,9 @@
-
+/**
+ * @file can_obd_def.h
+ * @brief Definitions for can_obd.h. See the can_obd.h file documentation for use of the can_obd API.
+ * 
+ * 
+ */
 #ifndef _CAN_UDS_DEF_H_
 #define _CAN_UDS_DEF_H_
 
@@ -35,8 +40,8 @@ struct can_obd_current_data_t
 
 /**********		GLOBAL FUNCTION DECLRATIONS		**********/
 /**
- * Sets the CAN frame that should be transmitted to get the ECU to return
- * data as per SAE J1979 Service 01. Unused PIDs should be set to 0xCC.
+ * @brief Sets the CAN frame that should be transmitted to get the ECU to return
+ * data as per SAE J1979 Service 01. Unused PIDs should be set to 0x00.
  * Returns true if anything is being transmitted onto the CANbus, false
  * if nothing is being sent.
  */
