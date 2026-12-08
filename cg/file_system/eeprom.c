@@ -104,7 +104,10 @@ eeprom_sts_t eeprom_read(void* data, uint32_t addr, uint32_t num_bytes)
 			break;
 		}
 		num_transactions--;
-		internal_addr += n;
+		addr += n;
+		dev_addr = (addr & 0x010000) >> 15;
+		dev_addr |= EEPROM_IIC_ADDR;
+		internal_addr = addr & 0xFFFF;
 		data = (uint8_t*)data + n;
 	}
 
