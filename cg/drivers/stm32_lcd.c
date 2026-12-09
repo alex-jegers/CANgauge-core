@@ -425,7 +425,8 @@ void lcd_init()
 	/*Configure synchronous signals and clock polarity.*/
 	LTDC->GCR = (LTDC_GCR_DBW_Val << LTDC_GCR_DBW_Pos)
 			| (LTDC_GCR_DGW_Val << LTDC_GCR_DGW_Pos)
-			| (LTDC_GCR_DRW_Val << LTDC_GCR_DGW_Pos);
+			| (LTDC_GCR_DRW_Val << LTDC_GCR_DGW_Pos)
+			| (LTDC_GCR_PCPOL_Msk);
 
 	/*Set the default background color.*/
 	LTDC->BCCR = LTDC_BCCR_Val;
