@@ -44,9 +44,11 @@ extern "C" {
 #include "system/error_handler.h"
 
 /**
- * Generic UI functions to speed things up, depends on LVGL.
+ * Generic UI helper functions to speed things up and cg_fonts
+ * to included custom fonts; depends on LVGL.
  */
 #include "ui_helpers/ui_helpers.h"
+#include "ui_helpers/fonts/cg_fonts.h"
 
 /**
  * FatFS file system functions and types.
