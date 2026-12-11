@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 24 px
  * Bpp: 4
- * Opts: --font C:\Users\awjpp\LocalDocuments\obdii\CANgauge-STM32CubeIDE-project\CANgauge-core\cg\ui_helpers\fonts\ttf\MuseoModerno-Black.ttf --size 24 --bpp 4 --format lvgl --range 0x20-0x7F --no-compress --lv-font-name MuseoModerno_Black_24 --output C:\Users\awjpp\LocalDocuments\obdii\CANgauge-STM32CubeIDE-project\CANgauge-core\cg\ui_helpers\fonts\MuseoModerno_Black_24.c
+ * Opts: --font C:\Users\awjpp\LocalDocuments\obdii\CANgauge-STM32CubeIDE-project\CANgauge-core\cg\ui_helpers\fonts\ttf\MuseoModerno-Black.ttf --size 24 --bpp 4 --format lvgl --range 0x20-0x7F --no-compress --lv-font-name museo_moderno_black_24 --output C:\Users\awjpp\LocalDocuments\obdii\CANgauge-STM32CubeIDE-project\CANgauge-core\cg\ui_helpers\fonts\museo_moderno_black_24.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -10,11 +10,11 @@
 #include "lvgl/lvgl.h"
 #endif
 
-#ifndef MUSEOMODERNO_BLACK_24
-#define MUSEOMODERNO_BLACK_24 1
+#ifndef MUSEO_MODERNO_BLACK_24
+#define MUSEO_MODERNO_BLACK_24 1
 #endif
 
-#if MUSEOMODERNO_BLACK_24
+#if MUSEO_MODERNO_BLACK_24
 
 /*-----------------
  *    BITMAPS
@@ -2336,9 +2336,9 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
 
 /*Initialize a public general font descriptor*/
 #if LVGL_VERSION_MAJOR >= 8
-const lv_font_t MuseoModerno_Black_24 = {
+const lv_font_t museo_moderno_black_24 = {
 #else
-lv_font_t MuseoModerno_Black_24 = {
+lv_font_t museo_moderno_black_24 = {
 #endif
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
@@ -2360,5 +2360,5 @@ lv_font_t MuseoModerno_Black_24 = {
 
 
 
-#endif /*#if MUSEOMODERNO_BLACK_24*/
+#endif /*#if MUSEO_MODERNO_BLACK_24*/
 

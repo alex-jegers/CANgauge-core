@@ -1,5 +1,6 @@
 /**********     INCLUDES        **********/
 #include "ui_helpers.h"
+#include "ui_helpers/fonts/cg_fonts.h"
 #include "stdlib.h"
 /**********		DEFINES		**********/
 #define PRV_HIDDEN_KEY(width)	(lv_buttonmatrix_ctrl_t)(LV_BUTTONMATRIX_CTRL_HIDDEN | width)

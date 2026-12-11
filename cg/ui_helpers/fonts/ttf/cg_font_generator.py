@@ -7,7 +7,7 @@ import re
 
 
 # Edit these values to control the generated sizes and bits per pixel.
-FONT_SIZES = [12, 16, 20, 24]
+FONT_SIZES = [12, 24, 36, 42, 48]
 BPP = 4
 CHAR_RANGE = "0x20-0x7F"
 
@@ -18,13 +18,19 @@ GENERATED_START = "/*** GENERATED SECTION START ***/"
 GENERATED_STOP = "/*** GENERATED SECTION STOP ***/"
 
 
+def snake_case(value):
+	value = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", value)
+	value = re.sub(r"[^0-9A-Za-z]+", "_", value)
+	return value.strip("_").lower()
+
+
 def c_font_name(font_stem, size):
-	safe_stem = re.sub(r"[^0-9A-Za-z]+", "_", font_stem).strip("_")
+	safe_stem = snake_case(font_stem)
 	return f"{safe_stem}_{size}"
 
 
 def macro_name(font_stem, size):
-	safe_stem = re.sub(r"[^0-9A-Za-z]+", "_", font_stem).strip("_")
+	safe_stem = snake_case(font_stem)
 	return f"CG_FONT_{safe_stem.upper()}_{size}"
 
 
@@ -85,8 +91,11 @@ def main():
 			output_path = OUTPUT_DIR / f"{font_name}.c"
 			macro = macro_name(font_path.stem, size)
 			old_output_path = OUTPUT_DIR / f"{font_path.stem}_{size}.c"
-			if old_output_path != output_path and old_output_path.exists():
-				old_output_path.unlink()
+			legacy_stem = re.sub(r"[^0-9A-Za-z]+", "_", font_path.stem).strip("_")
+			legacy_output_path = OUTPUT_DIR / f"{legacy_stem}_{size}.c"
+			for stale_output_path in (old_output_path, legacy_output_path):
+				if stale_output_path != output_path and stale_output_path.exists():
+					stale_output_path.unlink()
 			subprocess.run(
 				[
 					lv_font_conv,
