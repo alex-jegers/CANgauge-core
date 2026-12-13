@@ -14,6 +14,8 @@ extern "C" {
 
 /**********     INCLUDES        **********/
 #include <stdint.h>
+#include "fatfs/ff.h"
+#include <stdbool.h>
 /**********     TYPEDEFS         **********/
 
 /**********     DEFINES      **********/
@@ -32,6 +34,24 @@ extern "C" {
  */
 uint32_t filesys_get_total_free_space_bytes(const char* drive);
 uint32_t filesys_get_contiguous_free_space_bytes(const char* drive);
+
+/**
+ * @brief Creates a low priority task to save 'data' of size 'size' to 'path'.
+ * @param data The data to save to the file. It needs to be static or have a
+ * 		lifespan lasting until cb is called.
+ * @param size The size of data in bytes.
+ * @param cb An optional function callback to call when the task is complete. Will
+ * pass the result of the FatFS operation.
+ * @returns true If the task was created successfully.
+ * @returns false If the task was not created successfully.
+ */
+bool filesys_save_to_file(void* data, uint32_t size, const char* path, void (*cb)(FRESULT));
+
+/**
+ * @brief Will read 'size' number of bytes into 'data' from the file at the path specified.
+ * @return The result of the file read operation.
+ */
+FRESULT filesys_read_from_file(void* data, uint32_t size, const char* path);
 
 
 
