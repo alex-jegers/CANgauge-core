@@ -31,6 +31,11 @@ static void ui_helpers_msgbox_close(lv_event_t* e)
 		((void(*)())func)();
 	}
 	lv_obj_delete(msgbox);
+
+	/* Undim the back and make it scrollable again. */
+	lv_obj_t* top = lv_layer_top();
+	lv_obj_set_style_bg_opa(top, LV_OPA_TRANSP, 0);
+	lv_obj_set_clickable(top, false);
 }
 /**********		GLOBAL FUNCTION DEFINITIONS		**********/
 void ui_helpers_init_styles()
@@ -292,6 +297,11 @@ lv_obj_t* ui_helpers_show_msgbox(const char* text, const char* btn_text, lv_even
 			lv_obj_add_event_cb(user_btn, func, LV_EVENT_RELEASED, NULL);
 		}
 	}
+	/* Dim + block the screen behind the dialog until it is deleted. */
+	lv_obj_t* top = lv_layer_top();
+	lv_obj_set_style_bg_color(top, UI_COLOR_TRUE_BLACK, 0);
+	lv_obj_set_style_bg_opa(top, LV_OPA_70, 0);
+	lv_obj_set_clickable(top, true);
 
 	return msg_box;
 }
