@@ -77,9 +77,35 @@ uint32_t can_obd_get_query_can_id();
  */
 uint32_t can_obd_get_response_can_id();
 void can_obd_stop_query();					//Stops all the queries for current data being sent on the bus.
+
+/**
+ * @brief Change the units of all pressure related PIDs. Default on startup is kPa and the
+ * function only knows how to convert from kPa to PSI or bar. You cannot change from kPa
+ * to bar then from bar to PSI. To perform that change you would change from kPa to bar,
+ * restart the dev and then change from kPa to PSI.
+ * @param units Either "PSI" or "bar". Anything else will be ignored.
+ */
 void can_obd_change_pressure_units(const char* units);
+
+/**
+ * @brief Change units from C to F for temperature related PIDs. Cannot change back to C
+ * from F, have to restart.
+ * @param units "F" to change to Fahrenheit.
+ */
 void can_obd_change_temperature_units(const char* units);
+
+/**
+ * @brief Used to change the units of speed related PIDs to mph from kph.
+ * Cannot change back to kph, have to restart, kph is default on startup.
+ * @param units "mph" to change to miles per hour, everything else ignored.
+ */
 void can_obd_change_speed_units(const char* units);
+
+/**
+ * @brief Used to change the units of torque related PIDs to ft-lbs from Nm.
+ * Cannot change back to Nm, have to restart, Nm is default on startup.
+ * @param units "ft-lbs" to change to foot lbs, everything else ignored.
+ */
 void can_obd_change_torque_units(const char* units);
 
 
