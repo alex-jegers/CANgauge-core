@@ -7,7 +7,7 @@ import re
 
 
 # Edit these values to control the generated sizes and bits per pixel.
-FONT_SIZES = [12, 24, 36, 42, 48]
+FONT_SIZES = [12, 16, 22, 24, 28, 32, 36, 42, 48]
 BPP = 4
 CHAR_RANGE = "0x20-0x7F"
 
