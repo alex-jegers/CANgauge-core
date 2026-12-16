@@ -59,17 +59,17 @@ lv_obj_t* ui_helpers_create_btn_with_text(lv_obj_t* parent, const char* text, co
 	temp_btn = lv_button_create(parent);
 	temp_lbl = lv_label_create(temp_btn);
 	lv_label_set_text(temp_lbl, text);
-	lv_obj_set_style_text_color(temp_lbl, UI_COLOR_WHITE, 0);
-	lv_obj_set_style_border_color(temp_btn, UI_COLOR_WHITE, 0);
+	lv_obj_set_style_text_color(temp_lbl, lv_color_hex(UI_COLOR_WHITE), 0);
+	lv_obj_set_style_border_color(temp_btn, lv_color_hex(UI_COLOR_WHITE), 0);
 	lv_obj_set_style_border_width(temp_btn, 2, 0);
 	lv_obj_align(temp_lbl, LV_ALIGN_CENTER, 0, 0);
 	lv_obj_set_style_text_font(temp_lbl, font, LV_STATE_DEFAULT);
-	lv_obj_set_style_bg_color(temp_btn, UI_COLOR_BLACK, LV_STATE_DEFAULT);
-	lv_obj_set_style_bg_color(temp_btn, UI_COLOR_GRAY, LV_STATE_PRESSED | LV_STATE_CHECKED | LV_STATE_FOCUSED);
+	lv_obj_set_style_bg_color(temp_btn, lv_color_hex(UI_COLOR_BLACK), LV_STATE_DEFAULT);
+	lv_obj_set_style_bg_color(temp_btn, lv_color_hex(UI_COLOR_GRAY), LV_STATE_PRESSED | LV_STATE_CHECKED | LV_STATE_FOCUSED);
 	lv_obj_set_style_shadow_width(temp_btn, 0, LV_STATE_DEFAULT);
 	lv_obj_set_style_radius(temp_btn, LV_RADIUS_CIRCLE, 0);
 	lv_obj_set_style_border_width(temp_btn, 2, 0);
-	lv_obj_set_style_border_color(temp_btn, UI_COLOR_DARK_GRAY, 0);
+	lv_obj_set_style_border_color(temp_btn, lv_color_hex(UI_COLOR_DARK_GRAY), 0);
 	lv_obj_set_style_pad_left(temp_btn, 18, LV_STATE_DEFAULT);
 	lv_obj_set_style_pad_right(temp_btn, 18, LV_STATE_DEFAULT);
 	lv_obj_set_style_pad_top(temp_btn, 16, LV_STATE_DEFAULT);
@@ -84,9 +84,9 @@ lv_obj_t* ui_helpers_create_checkbox_with_text(lv_obj_t* parent, const char* tex
 	temp_checkbox = lv_checkbox_create(parent);
 	lv_checkbox_set_text(temp_checkbox, text);
 	//lv_obj_align(temp_checkbox, LV_ALIGN_LEFT_MID, 0, 0);
-	lv_obj_set_style_text_color(temp_checkbox, UI_COLOR_WHITE, LV_STATE_DEFAULT);
-	lv_obj_set_style_border_color(temp_checkbox, UI_COLOR_RED, LV_STATE_DEFAULT | LV_PART_INDICATOR);
-	lv_obj_set_style_bg_color(temp_checkbox, UI_COLOR_RED, LV_STATE_CHECKED | LV_PART_INDICATOR);
+	lv_obj_set_style_text_color(temp_checkbox, lv_color_hex(UI_COLOR_WHITE), LV_STATE_DEFAULT);
+	lv_obj_set_style_border_color(temp_checkbox, lv_color_hex(UI_COLOR_RED), LV_STATE_DEFAULT | LV_PART_INDICATOR);
+	lv_obj_set_style_bg_color(temp_checkbox, lv_color_hex(UI_COLOR_RED), LV_STATE_CHECKED | LV_PART_INDICATOR);
 	lv_obj_set_style_pad_left(temp_checkbox, 5, LV_PART_INDICATOR);
 	lv_obj_set_style_pad_right(temp_checkbox, 5, LV_PART_INDICATOR);
 	lv_obj_set_style_pad_top(temp_checkbox, 5, LV_PART_INDICATOR);
@@ -111,12 +111,12 @@ lv_obj_t* ui_helpers_create_gauge(lv_obj_t* parent, uint32_t total_tick_count, u
 	lv_scale_set_range(temp_gauge, min_val, max_val);
 	
 	/*Main arc style.*/
-	lv_obj_set_style_arc_color(temp_gauge, UI_COLOR_WHITE, LV_PART_MAIN);
+	lv_obj_set_style_arc_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_MAIN);
 	lv_obj_set_style_arc_width(temp_gauge, 0, LV_PART_MAIN);
 	
 	/*Major tick marks and labels.*/
-	lv_obj_set_style_line_color(temp_gauge, UI_COLOR_WHITE, LV_PART_INDICATOR);
-	lv_obj_set_style_text_color(temp_gauge, UI_COLOR_WHITE, LV_PART_INDICATOR);
+	lv_obj_set_style_line_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_INDICATOR);
+	lv_obj_set_style_text_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_INDICATOR);
 	lv_obj_set_style_length(temp_gauge, 22, LV_PART_INDICATOR);
 	lv_obj_set_style_line_width(temp_gauge, 8, LV_PART_INDICATOR);
 	lv_obj_set_style_line_rounded(temp_gauge, true, LV_PART_INDICATOR);
@@ -125,8 +125,8 @@ lv_obj_t* ui_helpers_create_gauge(lv_obj_t* parent, uint32_t total_tick_count, u
 	
 	/*Minor tick marks.*/
 	lv_scale_set_range(temp_gauge, min_val, max_val - 1);
-	lv_obj_set_style_line_color(temp_gauge, UI_COLOR_WHITE, LV_PART_ITEMS);
-	lv_obj_set_style_text_color(temp_gauge, UI_COLOR_WHITE, LV_PART_ITEMS);
+	lv_obj_set_style_line_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_ITEMS);
+	lv_obj_set_style_text_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_ITEMS);
 	lv_obj_set_style_length(temp_gauge, 15, LV_PART_ITEMS);
 	lv_obj_set_style_line_width(temp_gauge, 4, LV_PART_ITEMS);
 	lv_obj_set_style_line_rounded(temp_gauge, true, LV_PART_ITEMS);
@@ -141,8 +141,10 @@ lv_obj_t* ui_helpers_create_gauge(lv_obj_t* parent, uint32_t total_tick_count, u
 	    /* Create the needle. */
 	    *needle = lv_line_create(temp_gauge);
 	    lv_obj_set_style_line_width(*needle, 8, LV_PART_MAIN);
-	    lv_obj_set_style_line_color(*needle, UI_COLOR_RED, LV_PART_MAIN);
-	    lv_scale_set_line_needle_value(temp_gauge, *needle, 200, min_val);
+	    lv_obj_set_style_line_color(*needle, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
+		lv_obj_set_style_length(*needle, 20, LV_PART_MAIN);
+	    lv_obj_set_style_pad_right(*needle, 20, LV_PART_MAIN);
+	    lv_scale_set_line_needle_value(temp_gauge, *needle, 50, min_val);
 	}
 	return temp_gauge;
 	
@@ -207,12 +209,12 @@ lv_obj_t* ui_helpers_create_gauge_old(lv_obj_t* parent, int32_t min_val, int32_t
 	lv_scale_set_major_tick_every(temp_gauge, major_tick_increment);
 
 	/*Main arc style.*/
-	lv_obj_set_style_arc_color(temp_gauge, UI_COLOR_WHITE, LV_PART_MAIN);
+	lv_obj_set_style_arc_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_MAIN);
 	lv_obj_set_style_arc_width(temp_gauge, 0, LV_PART_MAIN);
 
 	/*Major tick marks and labels.*/
-	lv_obj_set_style_line_color(temp_gauge, UI_COLOR_WHITE, LV_PART_INDICATOR);
-	lv_obj_set_style_text_color(temp_gauge, UI_COLOR_WHITE, LV_PART_INDICATOR);
+	lv_obj_set_style_line_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_INDICATOR);
+	lv_obj_set_style_text_color(temp_gauge, lv_color_hex(UI_COLOR_WHITE), LV_PART_INDICATOR);
 	lv_obj_set_style_length(temp_gauge, 20, LV_PART_INDICATOR);
 	lv_obj_set_style_line_width(temp_gauge, 5, LV_PART_INDICATOR);
 	lv_obj_set_style_line_rounded(temp_gauge, true, LV_PART_INDICATOR);
@@ -236,16 +238,16 @@ lv_obj_t* ui_helpers_create_gauge_old(lv_obj_t* parent, int32_t min_val, int32_t
 		lv_obj_set_size(center_circle, 50, 50);
 		lv_obj_set_style_radius(center_circle, LV_RADIUS_CIRCLE, LV_PART_MAIN);
 		lv_obj_center(center_circle);
-		lv_obj_set_style_bg_color(center_circle, UI_COLOR_DARK_GRAY, LV_PART_MAIN);
+		lv_obj_set_style_bg_color(center_circle, lv_color_hex(UI_COLOR_DARK_GRAY), LV_PART_MAIN);
 		lv_obj_set_style_border_width(center_circle, 0, LV_PART_MAIN);
-		lv_obj_set_style_border_color(center_circle, UI_COLOR_BLACK, LV_PART_MAIN);
+		lv_obj_set_style_border_color(center_circle, lv_color_hex(UI_COLOR_BLACK), LV_PART_MAIN);
 		lv_obj_set_scrollbar_mode(center_circle, LV_SCROLLBAR_MODE_OFF);
 		*/
 
 
 		/* Add shadow to center circle. */
 		/*
-		lv_obj_set_style_shadow_color(center_circle, UI_COLOR_RED, LV_PART_MAIN);
+		lv_obj_set_style_shadow_color(center_circle, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
 		lv_obj_set_style_shadow_width(center_circle, 25, LV_PART_MAIN);
 		lv_obj_set_style_shadow_opa(center_circle, 175, LV_PART_MAIN);
 		lv_obj_set_style_shadow_spread(center_circle, 10, LV_PART_MAIN);
@@ -254,7 +256,7 @@ lv_obj_t* ui_helpers_create_gauge_old(lv_obj_t* parent, int32_t min_val, int32_t
 		/* Create the needle. */
 		*needle = lv_line_create(temp_gauge);
 		lv_obj_set_style_line_width(*needle, 8, LV_PART_MAIN);
-		lv_obj_set_style_line_color(*needle, UI_COLOR_RED, LV_PART_MAIN);
+		lv_obj_set_style_line_color(*needle, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
 		lv_scale_set_line_needle_value(temp_gauge, *needle, 200, min_val);
 	}
 	return temp_gauge;
@@ -279,7 +281,7 @@ lv_obj_t* ui_helpers_add_text_to_act_scr(char* text, lv_align_t alignment, uint3
 	lv_label_set_text(lbl, text);
 	lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, LV_STATE_DEFAULT);
 	lv_obj_align(lbl, alignment, x, y);
-	lv_obj_set_style_text_color(lbl, UI_COLOR_WHITE, LV_STATE_DEFAULT);
+	lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COLOR_WHITE), LV_STATE_DEFAULT);
 	return lbl;
 }
 
@@ -291,7 +293,7 @@ lv_obj_t* ui_helpers_show_msgbox(const char* text, const char* btn_text, lv_even
 	if (btn_text != NULL)
 	{
 		lv_obj_t* user_btn = lv_msgbox_add_footer_button(msg_box, btn_text);
-		lv_obj_set_style_bg_color(user_btn, UI_COLOR_RED, LV_STATE_DEFAULT);
+		lv_obj_set_style_bg_color(user_btn, lv_color_hex(UI_COLOR_RED), LV_STATE_DEFAULT);
 		if (func != NULL)
 		{
 			lv_obj_add_event_cb(user_btn, func, LV_EVENT_RELEASED, NULL);
@@ -299,7 +301,7 @@ lv_obj_t* ui_helpers_show_msgbox(const char* text, const char* btn_text, lv_even
 	}
 	/* Dim + block the screen behind the dialog until it is deleted. */
 	lv_obj_t* top = lv_layer_top();
-	lv_obj_set_style_bg_color(top, UI_COLOR_TRUE_BLACK, 0);
+	lv_obj_set_style_bg_color(top, lv_color_hex(UI_COLOR_TRUE_BLACK), 0);
 	lv_obj_set_style_bg_opa(top, LV_OPA_70, 0);
 	lv_obj_set_clickable(top, true);
 
@@ -310,7 +312,7 @@ void ui_helpers_add_msgbox_close_btn(lv_obj_t* msgbox, void (*func)())
 {
 	lv_obj_t* close_btn = lv_msgbox_add_footer_button(msgbox, "Close");
 	lv_obj_add_event_cb(close_btn, ui_helpers_msgbox_close, LV_EVENT_RELEASED, (void*)func);
-	lv_obj_set_style_bg_color(close_btn, UI_COLOR_RED, LV_STATE_DEFAULT);
+	lv_obj_set_style_bg_color(close_btn, lv_color_hex(UI_COLOR_RED), LV_STATE_DEFAULT);
 }
 
 lv_obj_t* ui_helpers_show_loading_wheel(lv_obj_t* parent, const char* msg)
@@ -328,7 +330,7 @@ lv_obj_t* ui_helpers_show_loading_wheel(lv_obj_t* parent, const char* msg)
 	lv_obj_align(spinner, LV_ALIGN_CENTER, 0, -40);
 	lv_obj_set_style_arc_width(spinner, 15, LV_PART_MAIN);
 	lv_obj_set_style_arc_width(spinner, 15, LV_PART_INDICATOR);
-	lv_obj_set_style_arc_color(spinner, UI_COLOR_RED, LV_PART_INDICATOR);
+	lv_obj_set_style_arc_color(spinner, lv_color_hex(UI_COLOR_RED), LV_PART_INDICATOR);
 	lv_spinner_set_anim_duration(spinner, 750);
 	lv_spinner_set_arc_sweep(spinner, 270);
 

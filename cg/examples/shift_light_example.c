@@ -60,17 +60,17 @@ static void prv_set_led_brightness(uint8_t led_index, uint8_t brightness)
 static void prv_set_led_default_colors()
 {
 	/* Set the colors of the LEDs. */
-	prv_set_led_color(0, UI_COLOR_BLUE);
-	prv_set_led_color(1, UI_COLOR_BLUE);
-	prv_set_led_color(2, UI_COLOR_BLUE);
-	prv_set_led_color(3, UI_COLOR_GREEN);
-	prv_set_led_color(4, UI_COLOR_GREEN);
-	prv_set_led_color(5, UI_COLOR_GREEN);
-	prv_set_led_color(6, UI_COLOR_RED);
-	prv_set_led_color(7, UI_COLOR_RED);
-	prv_set_led_color(8, UI_COLOR_RED);
-	//prv_set_led_color(9, UI_COLOR_RED);
-	//prv_set_led_color(10, UI_COLOR_RED);
+	prv_set_led_color(0, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(1, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(2, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(3, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(4, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(5, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(6, lv_color_hex(UI_COLOR_RED));
+	prv_set_led_color(7, lv_color_hex(UI_COLOR_RED));
+	prv_set_led_color(8, lv_color_hex(UI_COLOR_RED));
+	//prv_set_led_color(9, lv_color_hex(UI_COLOR_RED));
+	//prv_set_led_color(10, lv_color_hex(UI_COLOR_RED));
 }
 
 /**********		GLOBAL FUNCTION DEFINITIONS		**********/
@@ -80,7 +80,7 @@ void shift_light_example_init()
 	lv_port_take_lvgl_mutex(portMAX_DELAY);			//IMPORTANT: Take the LVGL mutex before calling LVGL functions.
 	lv_obj_t* prv_main_scr = lv_obj_create(NULL);	//Create the parent object.
 	lv_obj_set_size(prv_main_scr, 480, 480);		//Make it the same size as the physical screen.
-	lv_obj_set_style_bg_color(prv_main_scr, UI_COLOR_BLACK, 0);	//Make it a black background.
+	lv_obj_set_style_bg_color(prv_main_scr, lv_color_hex(UI_COLOR_BLACK), 0);	//Make it a black background.
 	lv_obj_remove_flag(prv_main_scr, LV_OBJ_FLAG_SCROLLABLE);	//Nothing is outside the bound of the screen so make it un-scrollable.
 	lv_obj_set_scrollbar_mode(prv_main_scr, LV_SCROLLBAR_MODE_OFF);	//It cant be scrolled so get rid of the scrollbars.
 
@@ -100,8 +100,8 @@ void shift_light_example_init()
 	/* Make a label to display the RPM and a label for the units. */
 	prv_rpm_lbl = lv_label_create(prv_main_scr);
 	lv_obj_t* units_lbl = lv_label_create(prv_main_scr);
-	lv_obj_set_style_text_color(prv_rpm_lbl, UI_COLOR_WHITE, 0);
-	lv_obj_set_style_text_color(units_lbl, UI_COLOR_WHITE, 0);
+	lv_obj_set_style_text_color(prv_rpm_lbl, lv_color_hex(UI_COLOR_WHITE), 0);
+	lv_obj_set_style_text_color(units_lbl, lv_color_hex(UI_COLOR_WHITE), 0);
 	lv_obj_set_style_text_font(prv_rpm_lbl, &lv_font_montserrat_36, 0);
 	lv_obj_set_style_text_font(units_lbl, &lv_font_montserrat_18, 0);
 	lv_obj_align(prv_rpm_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -121,15 +121,15 @@ void shift_light_example_init()
 	lv_port_give_lvgl_mutex();
 
 	/* Set the colors of the LEDs. */
-	prv_set_led_color(0, UI_COLOR_BLUE);
-	prv_set_led_color(1, UI_COLOR_BLUE);
-	prv_set_led_color(2, UI_COLOR_BLUE);
-	prv_set_led_color(3, UI_COLOR_GREEN);
-	prv_set_led_color(4, UI_COLOR_GREEN);
-	prv_set_led_color(5, UI_COLOR_GREEN);
-	prv_set_led_color(6, UI_COLOR_RED);
-	prv_set_led_color(7, UI_COLOR_RED);
-	prv_set_led_color(8, UI_COLOR_RED);
+	prv_set_led_color(0, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(1, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(2, lv_color_hex(UI_COLOR_BLUE));
+	prv_set_led_color(3, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(4, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(5, lv_color_hex(UI_COLOR_GREEN));
+	prv_set_led_color(6, lv_color_hex(UI_COLOR_RED));
+	prv_set_led_color(7, lv_color_hex(UI_COLOR_RED));
+	prv_set_led_color(8, lv_color_hex(UI_COLOR_RED));
 
 	/* Setting up CAN for OBD diagnostics. */
 	can_obd_run();					//Start the CAN OBD task
@@ -212,7 +212,7 @@ void shift_light_example_run()
 			brightness = (brightness == 255) ? 0 : 255;		//If brightness equals 255 set brightness to 0, else make it 255.
 			for (uint8_t i = 0; i < PRV_NUM_LEDS; i++)
 			{
-				prv_set_led_color(i, UI_COLOR_RED);
+				prv_set_led_color(i, lv_color_hex(UI_COLOR_RED));
 				prv_set_led_brightness(i, brightness);
 			}
 			last_time = current_time;
