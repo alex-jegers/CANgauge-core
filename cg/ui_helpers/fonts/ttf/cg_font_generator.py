@@ -7,8 +7,8 @@ import re
 
 
 # Edit these values to control the generated sizes and bits per pixel.
-FONT_SIZES = [12, 16, 22, 24, 28, 32, 36, 42, 48, 64, 72]
-BPP = 4
+FONT_SIZES = [16, 22, 24, 30, 36, 42, 48, 64, 72]
+BPP = 2
 CHAR_RANGE = "0x20-0x7F"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
