@@ -13,35 +13,9 @@ extern "C" {
 /**********     INCLUDES        **********/
 #include "lvgl.h"
 
+/**********     DEFINES      ***********/
 /*** GENERATED SECTION START ***/
 
-#define CG_FONT_ANTA_REGULAR_16 1
-#define CG_FONT_ANTA_REGULAR_22 1
-#define CG_FONT_ANTA_REGULAR_24 1
-#define CG_FONT_ANTA_REGULAR_30 1
-#define CG_FONT_ANTA_REGULAR_36 1
-#define CG_FONT_ANTA_REGULAR_42 1
-#define CG_FONT_ANTA_REGULAR_48 1
-#define CG_FONT_ANTA_REGULAR_64 1
-#define CG_FONT_ANTA_REGULAR_72 1
-#define CG_FONT_DIGITAL_7_ITALIC_16 1
-#define CG_FONT_DIGITAL_7_ITALIC_22 1
-#define CG_FONT_DIGITAL_7_ITALIC_24 1
-#define CG_FONT_DIGITAL_7_ITALIC_30 1
-#define CG_FONT_DIGITAL_7_ITALIC_36 1
-#define CG_FONT_DIGITAL_7_ITALIC_42 1
-#define CG_FONT_DIGITAL_7_ITALIC_48 1
-#define CG_FONT_DIGITAL_7_ITALIC_64 1
-#define CG_FONT_DIGITAL_7_ITALIC_72 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_16 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_22 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_24 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_30 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_36 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_42 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_48 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_64 1
-#define CG_FONT_GOOGLE_SANS_FLEX_REGULAR_72 1
 #define CG_FONT_MUSEO_MODERNO_BLACK_16 1
 #define CG_FONT_MUSEO_MODERNO_BLACK_22 1
 #define CG_FONT_MUSEO_MODERNO_BLACK_24 1
@@ -51,124 +25,7 @@ extern "C" {
 #define CG_FONT_MUSEO_MODERNO_BLACK_48 1
 #define CG_FONT_MUSEO_MODERNO_BLACK_64 1
 #define CG_FONT_MUSEO_MODERNO_BLACK_72 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_16 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_22 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_24 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_30 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_36 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_42 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_48 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_64 1
-#define CG_FONT_MUSEO_MODERNO_REGULAR_72 1
-#define CG_FONT_ORBITRON_REGULAR_16 1
-#define CG_FONT_ORBITRON_REGULAR_22 1
-#define CG_FONT_ORBITRON_REGULAR_24 1
-#define CG_FONT_ORBITRON_REGULAR_30 1
-#define CG_FONT_ORBITRON_REGULAR_36 1
-#define CG_FONT_ORBITRON_REGULAR_42 1
-#define CG_FONT_ORBITRON_REGULAR_48 1
-#define CG_FONT_ORBITRON_REGULAR_64 1
-#define CG_FONT_ORBITRON_REGULAR_72 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_16 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_22 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_24 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_30 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_36 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_42 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_48 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_64 1
-#define CG_FONT_PIXELIFY_SANS_REGULAR_72 1
-#define CG_FONT_PRESS_START2_P_REGULAR_16 1
-#define CG_FONT_PRESS_START2_P_REGULAR_22 1
-#define CG_FONT_PRESS_START2_P_REGULAR_24 1
-#define CG_FONT_PRESS_START2_P_REGULAR_30 1
-#define CG_FONT_PRESS_START2_P_REGULAR_36 1
-#define CG_FONT_PRESS_START2_P_REGULAR_42 1
-#define CG_FONT_PRESS_START2_P_REGULAR_48 1
-#define CG_FONT_PRESS_START2_P_REGULAR_64 1
-#define CG_FONT_PRESS_START2_P_REGULAR_72 1
 
-#if CG_FONT_ANTA_REGULAR_16
-LV_FONT_DECLARE(anta_regular_16)
-#endif
-#if CG_FONT_ANTA_REGULAR_22
-LV_FONT_DECLARE(anta_regular_22)
-#endif
-#if CG_FONT_ANTA_REGULAR_24
-LV_FONT_DECLARE(anta_regular_24)
-#endif
-#if CG_FONT_ANTA_REGULAR_30
-LV_FONT_DECLARE(anta_regular_30)
-#endif
-#if CG_FONT_ANTA_REGULAR_36
-LV_FONT_DECLARE(anta_regular_36)
-#endif
-#if CG_FONT_ANTA_REGULAR_42
-LV_FONT_DECLARE(anta_regular_42)
-#endif
-#if CG_FONT_ANTA_REGULAR_48
-LV_FONT_DECLARE(anta_regular_48)
-#endif
-#if CG_FONT_ANTA_REGULAR_64
-LV_FONT_DECLARE(anta_regular_64)
-#endif
-#if CG_FONT_ANTA_REGULAR_72
-LV_FONT_DECLARE(anta_regular_72)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_16
-LV_FONT_DECLARE(digital_7_italic_16)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_22
-LV_FONT_DECLARE(digital_7_italic_22)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_24
-LV_FONT_DECLARE(digital_7_italic_24)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_30
-LV_FONT_DECLARE(digital_7_italic_30)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_36
-LV_FONT_DECLARE(digital_7_italic_36)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_42
-LV_FONT_DECLARE(digital_7_italic_42)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_48
-LV_FONT_DECLARE(digital_7_italic_48)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_64
-LV_FONT_DECLARE(digital_7_italic_64)
-#endif
-#if CG_FONT_DIGITAL_7_ITALIC_72
-LV_FONT_DECLARE(digital_7_italic_72)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_16
-LV_FONT_DECLARE(google_sans_flex_regular_16)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_22
-LV_FONT_DECLARE(google_sans_flex_regular_22)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_24
-LV_FONT_DECLARE(google_sans_flex_regular_24)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_30
-LV_FONT_DECLARE(google_sans_flex_regular_30)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_36
-LV_FONT_DECLARE(google_sans_flex_regular_36)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_42
-LV_FONT_DECLARE(google_sans_flex_regular_42)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_48
-LV_FONT_DECLARE(google_sans_flex_regular_48)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_64
-LV_FONT_DECLARE(google_sans_flex_regular_64)
-#endif
-#if CG_FONT_GOOGLE_SANS_FLEX_REGULAR_72
-LV_FONT_DECLARE(google_sans_flex_regular_72)
-#endif
 #if CG_FONT_MUSEO_MODERNO_BLACK_16
 LV_FONT_DECLARE(museo_moderno_black_16)
 #endif
@@ -196,116 +53,39 @@ LV_FONT_DECLARE(museo_moderno_black_64)
 #if CG_FONT_MUSEO_MODERNO_BLACK_72
 LV_FONT_DECLARE(museo_moderno_black_72)
 #endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_16
-LV_FONT_DECLARE(museo_moderno_regular_16)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_22
-LV_FONT_DECLARE(museo_moderno_regular_22)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_24
-LV_FONT_DECLARE(museo_moderno_regular_24)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_30
-LV_FONT_DECLARE(museo_moderno_regular_30)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_36
-LV_FONT_DECLARE(museo_moderno_regular_36)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_42
-LV_FONT_DECLARE(museo_moderno_regular_42)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_48
-LV_FONT_DECLARE(museo_moderno_regular_48)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_64
-LV_FONT_DECLARE(museo_moderno_regular_64)
-#endif
-#if CG_FONT_MUSEO_MODERNO_REGULAR_72
-LV_FONT_DECLARE(museo_moderno_regular_72)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_16
-LV_FONT_DECLARE(orbitron_regular_16)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_22
-LV_FONT_DECLARE(orbitron_regular_22)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_24
-LV_FONT_DECLARE(orbitron_regular_24)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_30
-LV_FONT_DECLARE(orbitron_regular_30)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_36
-LV_FONT_DECLARE(orbitron_regular_36)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_42
-LV_FONT_DECLARE(orbitron_regular_42)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_48
-LV_FONT_DECLARE(orbitron_regular_48)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_64
-LV_FONT_DECLARE(orbitron_regular_64)
-#endif
-#if CG_FONT_ORBITRON_REGULAR_72
-LV_FONT_DECLARE(orbitron_regular_72)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_16
-LV_FONT_DECLARE(pixelify_sans_regular_16)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_22
-LV_FONT_DECLARE(pixelify_sans_regular_22)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_24
-LV_FONT_DECLARE(pixelify_sans_regular_24)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_30
-LV_FONT_DECLARE(pixelify_sans_regular_30)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_36
-LV_FONT_DECLARE(pixelify_sans_regular_36)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_42
-LV_FONT_DECLARE(pixelify_sans_regular_42)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_48
-LV_FONT_DECLARE(pixelify_sans_regular_48)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_64
-LV_FONT_DECLARE(pixelify_sans_regular_64)
-#endif
-#if CG_FONT_PIXELIFY_SANS_REGULAR_72
-LV_FONT_DECLARE(pixelify_sans_regular_72)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_16
-LV_FONT_DECLARE(press_start2_p_regular_16)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_22
-LV_FONT_DECLARE(press_start2_p_regular_22)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_24
-LV_FONT_DECLARE(press_start2_p_regular_24)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_30
-LV_FONT_DECLARE(press_start2_p_regular_30)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_36
-LV_FONT_DECLARE(press_start2_p_regular_36)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_42
-LV_FONT_DECLARE(press_start2_p_regular_42)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_48
-LV_FONT_DECLARE(press_start2_p_regular_48)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_64
-LV_FONT_DECLARE(press_start2_p_regular_64)
-#endif
-#if CG_FONT_PRESS_START2_P_REGULAR_72
-LV_FONT_DECLARE(press_start2_p_regular_72)
-#endif
 /*** GENERATED SECTION STOP ***/
 
+/**********     GLOBAL VARIABLE DECLARATIONS        **********/
+
+/**********     GLOBAL FUNCTION DECLARATIONS        **********/
+/**
+ * @brief This returns how many fonts are availabe in the directory
+ * specified in the cg_fonts.c defines.
+ * @return The number of TTF files available or -1 for a file sys error.
+*/
+int16_t cg_fonts_get_number_of_fonts();
+
+/**
+ * @brief Use this to get a list of all the font names available.
+ * @param names An already allocated array of const char* for a qty of num fonts.
+ * @param num_fonts The size of the array names in const char*. Use 
+ * cg_fonts_get_number_of_fonts to determine how large names needs to be.
+ * @return The number of const char*'s written to names. Or -1 for a file sys error.
+ * 
+ */
+int16_t cg_fonts_get_font_names(char* names[], uint8_t num_fonts);
+
+/**
+ * @brief This will convert a font from ttf to lv_font and allocate memory
+ * for the bitmap.
+ * @param name The name of the font to convert, get a list of the names of the
+ * fonts by using cg_fonts_get_font_names.
+ * @param font_size_pts The size of the font to create in pts.
+ * @return A pointer to an lv_font_t that can be used the same as lv_font_montserrat_24
+ * for example. Returns NULL if there was an error or if one of the parameters was
+ * invalid.
+ */
+lv_font_t* cg_fonts_get_font(const char* name, uint8_t font_size_pts);
 
 #ifdef __cplusplus
 } /*extern "C"*/
