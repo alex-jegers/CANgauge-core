@@ -24,6 +24,7 @@ extern "C" {
 #include "stm32_timer.h"
 #include "stm32_flash.h"
 #include "usb/stm32_usb.h"
+#include "stm32_qspi.h"
 
 #include "assert.h"
 
