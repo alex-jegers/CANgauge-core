@@ -108,7 +108,7 @@ lv_font_t* cg_fonts_get_font(const char* name, uint8_t font_size_pts)
     if (name == NULL) { return NULL; }
     const uint8_t ext_len = 4;          //Equiv to strlen(.ttf)
     uint16_t dir_len = strlen(PRV_TTF_DIR_PATH);
-    uint16_t name_len = str_len(name);
+    uint16_t name_len = strlen(name);
     uint16_t full_name_length = name_len + ext_len + dir_len + 1;   //Plus 1 for NULL terminator.
     char* full_name = (char*)malloc(name_len + ext_len + dir_len + 1); 
     if (full_name == NULL) { return NULL; }
