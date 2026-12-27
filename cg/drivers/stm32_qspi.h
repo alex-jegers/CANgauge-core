@@ -58,6 +58,12 @@ typedef enum
 void qspi_init_clk(qspi_kernel_clk_t clk_src);
 
 /**
+ * @brief Initializes the IO according the the #defines in the .c file.
+ * Makes WP and HOLD normal IO outputs and disables write protection and hold.
+ */
+void qspi_init_io_normal();
+
+/**
  * @brief set the prescaler to apply to the kernel clock.
  * @param div How much to divide the kernel clock frequency by.
  */

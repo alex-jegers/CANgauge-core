@@ -133,12 +133,6 @@ void system_init()
 	i2c_enable_timeout_detection(I2C4);
 	i2c_enable(I2C4);
 
-	/* Start up the QSPI flash peripheral. */
-	qspi_init_clk(QSPI_KERNEL_CLK_PLL2R);
-	qspi_set_clk_prescaler(255);			//Temporary value.
-	qspi_init_io_normal();					//Puts in into single SPI mode.
-	qspi_enable();
-
 }
 
 void system_init_fpu()
