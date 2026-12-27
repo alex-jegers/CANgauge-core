@@ -156,3 +156,10 @@ void cg_fonts_delete_font(lv_font_t* font)
         free(ttf_data);     
     }
 }
+
+lv_font_t* cg_fonts_get_builtin_font(int8_t* ttf_arr, uint8_t font_size_pxs)
+{
+	uint32_t size = sizeof(ttf_arr);
+    lv_font_t* font = lv_tiny_ttf_create_data(ttf_arr,
+        size, font_size_pxs);
+}

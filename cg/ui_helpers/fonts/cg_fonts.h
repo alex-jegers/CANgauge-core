@@ -56,6 +56,8 @@ LV_FONT_DECLARE(museo_moderno_black_72)
 /*** GENERATED SECTION STOP ***/
 
 /**********     GLOBAL VARIABLE DECLARATIONS        **********/
+extern const int8_t MuseoModerno_Regular[];
+extern const int8_t Orbitron_Regular[];
 
 /**********     GLOBAL FUNCTION DECLARATIONS        **********/
 /**
@@ -86,6 +88,12 @@ int16_t cg_fonts_get_font_names(char* names[], uint8_t num_fonts);
  * invalid.
  */
 lv_font_t* cg_fonts_get_font(const char* name, uint8_t font_size_pts);
+
+/**
+ * @brief Creates a font from a built in .ttf file stored as a C array in
+ * the global variable declarations in this file.
+ */
+lv_font_t* cg_fonts_get_builtin_font(int8_t* ttf_arr, uint8_t font_size_pxs);
 
 #ifdef __cplusplus
 } /*extern "C"*/
