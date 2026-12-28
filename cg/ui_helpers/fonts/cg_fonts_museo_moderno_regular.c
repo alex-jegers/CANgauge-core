@@ -1,3 +1,4 @@
+#include <stdint.h>
 // array size is 16592
 const int8_t MuseoModerno_Regular[]  =
 {

@@ -1,3 +1,4 @@
+#include <stdint.h>
 // array size is 11316
 const int8_t Orbitron_Regular[]  =
 {
