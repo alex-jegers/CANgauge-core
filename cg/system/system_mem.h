@@ -21,6 +21,7 @@ extern "C" {
 /**********     DEFINES      **********/
 #define SYS_MEM_REGION_EXTERN_RAM			__attribute__((__section__(".ext_mem_ram")))
 #define SYS_MEM_REGION_RAM_D1				__attribute__((__section__(".ram_d1")))
+#define SYS_MEM_REGION_RAM_D2				__attribute__((__section__(".ram_d2")))
 #define SYS_MEM_REGION_RAM_EXE				__attribute__((__section__(".itcm"), long_call))
 
 #define SYSTEM_MEM_CONFIG_LENGTH_BYTES			0x100
