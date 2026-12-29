@@ -1,6 +1,10 @@
 /**********     INCLUDES        **********/
 #include "cg_fonts.h"
+#ifndef WINDOWS
 #include "cangauge.h"
+#endif // !WINDOWS
+
+
 
 #include <string.h>
 #include <stdlib.h>
@@ -19,6 +23,7 @@
 /**********		STATIC FUNCTION DEFINITIONS		**********/
 
 /**********		GLOBAL FUNCTION DEFINITIONS		**********/
+#ifndef WINDOWS
 int16_t cg_fonts_get_number_of_fonts()
 {
     DIR font_dir;
@@ -145,6 +150,7 @@ lv_font_t* cg_fonts_get_font(const char* name, uint8_t font_size_pts)
     f_close(&ttf_file);
     return font;
 }
+#endif //WINDOWS
 
 void cg_fonts_delete_font(lv_font_t* font)
 {
@@ -157,10 +163,30 @@ void cg_fonts_delete_font(lv_font_t* font)
     }
 }
 
-lv_font_t* cg_fonts_get_builtin_font(const int8_t* ttf_arr, uint8_t font_size_pxs)
+lv_font_t* cg_fonts_get_builtin_font(const char* font_name, uint8_t font_size_pxs)
 {
-	uint32_t size = sizeof(ttf_arr);
-    lv_font_t* font = lv_tiny_ttf_create_data(ttf_arr,
-        size, font_size_pxs);
-    return font;
+	const struct
+	{
+		const char* name;
+		const int8_t* data;
+	} builtin_fonts[] =
+	{
+		{ "Museo Moderno", MuseoModerno_Regular },
+		{ "Orbitron", Orbitron_Regular },
+		{ "Museo Moderno - Black", MuseoModerno_Black },
+		{ "Space Grotesk", SpaceGrotesk_Regular },
+		{ "Digital Italic", Digital_Italic },
+		{ "Press Start 2P", PressStart2P_Regular }
+	};
+
+	if (font_name == NULL) { return NULL; }
+	for (size_t i = 0; i < sizeof(builtin_fonts) / sizeof(builtin_fonts[0]); i++)
+	{
+		if (strcmp(font_name, builtin_fonts[i].name) == 0)
+{
+			return lv_tiny_ttf_create_data(builtin_fonts[i].data,
+				sizeof(builtin_fonts[i]), font_size_pxs);
+		}
+	}
+	return NULL;
 }

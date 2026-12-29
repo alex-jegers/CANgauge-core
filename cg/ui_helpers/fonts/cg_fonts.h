@@ -6,12 +6,16 @@
 #ifndef _CG_FONTS_H_
 #define _CG_FONTS_H_
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /**********     INCLUDES        **********/
 #include "lvgl.h"
+
+/*********		TYPEDEFS		**********/
 
 /**********     DEFINES      ***********/
 /*** GENERATED SECTION START ***/
@@ -57,11 +61,17 @@ LV_FONT_DECLARE(museo_moderno_black_72)
 
 /**********     GLOBAL VARIABLE DECLARATIONS        **********/
 extern const int8_t MuseoModerno_Regular[];
+extern const size_t MuseoModerno_Regular_size;
 extern const int8_t MuseoModerno_Black[];
+extern const size_t MuseoModerno_Black_size;
 extern const int8_t Orbitron_Regular[];
+extern const size_t Orbitron_Regular_size;
 extern const int8_t SpaceGrotesk_Regular[];
-extern const int8_t Digital_7[];
+extern const size_t SpaceGrotesk_Regular_size;
+extern const int8_t Digital_Italic[];
+extern const size_t Digital_Italic_size;
 extern const int8_t PressStart2P_Regular[];
+extern const size_t PressStart2P_Regular_size;
 
 /**********     GLOBAL FUNCTION DECLARATIONS        **********/
 /**
@@ -94,10 +104,12 @@ int16_t cg_fonts_get_font_names(char* names[], uint8_t num_fonts);
 lv_font_t* cg_fonts_get_font(const char* name, uint8_t font_size_pts);
 
 /**
- * @brief Creates a font from a built in .ttf file stored as a C array in
- * the global variable declarations in this file.
+ * @brief Creates a font from a built-in .ttf file stored as a C array.
+ * @param font_name The built-in font name, such as "Museo Moderno" or "Orbitron".
+ * @param font_size_pxs The size of the font to create in pixels.
+ * @return The created font, or NULL if the name is not supported or creation fails.
  */
-lv_font_t* cg_fonts_get_builtin_font(const int8_t* ttf_arr, uint8_t font_size_pxs);
+lv_font_t* cg_fonts_get_builtin_font(const char* font_name, uint8_t font_size_pxs);
 
 void cg_fonts_delete_font(lv_font_t* font);
 
