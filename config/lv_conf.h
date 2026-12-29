@@ -56,7 +56,8 @@
 
 #if LV_USE_STDLIB_MALLOC == LV_STDLIB_BUILTIN
 /** Size of the pool `lv_malloc()` allocates from. Needs to be at least 2kB (2048). */
-#define LV_MEM_SIZE (128 * 1024U)
+#define LV_MEM_SIZE 						0x47fff
+#define LV_ATTRIBUTE_LARGE_RAM_ARRAY		__attribute__((__section__(".ram_d1")))
 
 /** Place the pool at a fixed address instead of allocating it as a normal array.
  *  0: unused.
@@ -2484,6 +2485,7 @@
 #define LV_ATTRIBUTE_USE_CUSTOM_INCLUDE 0
 
 #if LV_ATTRIBUTE_USE_CUSTOM_INCLUDE
+
 /** Optional header to override LV_ATTRIBUTE_* macros for your platform.
  *  Leave empty to use defaults (all expand to nothing).
  *
