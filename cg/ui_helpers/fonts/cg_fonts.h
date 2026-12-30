@@ -61,17 +61,13 @@ LV_FONT_DECLARE(museo_moderno_black_72)
 
 /**********     GLOBAL VARIABLE DECLARATIONS        **********/
 extern const int8_t MuseoModerno_Regular[];
-extern const size_t MuseoModerno_Regular_size;
 extern const int8_t MuseoModerno_Black[];
-extern const size_t MuseoModerno_Black_size;
 extern const int8_t Orbitron_Regular[];
-extern const size_t Orbitron_Regular_size;
 extern const int8_t SpaceGrotesk_Regular[];
-extern const size_t SpaceGrotesk_Regular_size;
 extern const int8_t Digital_Italic[];
-extern const size_t Digital_Italic_size;
 extern const int8_t PressStart2P_Regular[];
-extern const size_t PressStart2P_Regular_size;
+extern const int8_t Roboto_Regular[];
+extern const int8_t Sansation_Regular[];
 
 /**********     GLOBAL FUNCTION DECLARATIONS        **********/
 /**

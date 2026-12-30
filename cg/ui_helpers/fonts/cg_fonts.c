@@ -176,7 +176,9 @@ lv_font_t* cg_fonts_get_builtin_font(const char* font_name, uint8_t font_size_px
 		{ "Museo Moderno - Black", MuseoModerno_Black },
 		{ "Space Grotesk", SpaceGrotesk_Regular },
 		{ "Digital Italic", Digital_Italic },
-		{ "Press Start 2P", PressStart2P_Regular }
+		{ "Press Start 2P", PressStart2P_Regular },
+		{ "Roboto", Roboto_Regular },
+		{ "Sansation", Sansation_Regular }
 	};
 
 	if (font_name == NULL) { return NULL; }
